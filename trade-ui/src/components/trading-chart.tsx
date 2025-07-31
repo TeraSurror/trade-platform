@@ -13,24 +13,24 @@ export function TradingChart() {
   const timeframes = ['1D', '1W', '1M', '3M', '6M', '1Y'];
 
   return (
-    <div className="bg-white rounded-lg border h-full flex flex-col">
+    <div className="bg-card rounded-lg border h-full flex flex-col">
       {/* Chart Header */}
-      <div className="p-4 border-b">
+      <div className="p-4 border-b border-border">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold">{selectedSymbol}</h2>
-            <p className="text-sm text-gray-500">Real-time customizable charts</p>
+            <h2 className="text-lg font-semibold text-foreground">{selectedSymbol}</h2>
+            <p className="text-sm text-muted-foreground">Real-time customizable charts</p>
           </div>
           <div className="flex items-center space-x-2">
             {/* Chart Type Toggle */}
-            <div className="flex bg-gray-100 rounded-lg p-1">
+            <div className="flex bg-secondary rounded-lg p-1">
               <button
                 onClick={() => setChartType('candlestick')}
                 className={cn(
                   'px-3 py-1 text-xs font-medium rounded transition-colors',
                   chartType === 'candlestick'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
+                    ? 'bg-card text-card-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 Candlestick
@@ -40,8 +40,8 @@ export function TradingChart() {
                 className={cn(
                   'px-3 py-1 text-xs font-medium rounded transition-colors',
                   chartType === 'line'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
+                    ? 'bg-card text-card-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 Line
@@ -49,7 +49,7 @@ export function TradingChart() {
             </div>
             
             {/* Timeframe Selector */}
-            <div className="flex bg-gray-100 rounded-lg p-1">
+            <div className="flex bg-secondary rounded-lg p-1">
               {timeframes.map((tf) => (
                 <button
                   key={tf}
@@ -57,8 +57,8 @@ export function TradingChart() {
                   className={cn(
                     'px-3 py-1 text-xs font-medium rounded transition-colors',
                     timeframe === tf
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-600 hover:text-gray-900'
+                      ? 'bg-card text-card-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
                   {tf}
@@ -78,10 +78,10 @@ export function TradingChart() {
             symbol={selectedSymbol}
           />
         ) : (
-          <div className="h-full flex items-center justify-center text-gray-500">
+          <div className="h-full flex items-center justify-center text-muted-foreground">
             <div className="text-center">
-              <div className="w-16 h-16 bg-gray-100 rounded-lg mx-auto mb-4 flex items-center justify-center">
-                <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="w-16 h-16 bg-secondary rounded-lg mx-auto mb-4 flex items-center justify-center">
+                <svg className="w-8 h-8 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
               </div>
@@ -93,11 +93,11 @@ export function TradingChart() {
       </div>
 
       {/* Chart Controls */}
-      <div className="p-4 border-t bg-gray-50">
+      <div className="p-4 border-t border-border bg-secondary/50">
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center space-x-4">
-            <span className="text-gray-600">Volume:</span>
-            <span className="font-medium">
+            <span className="text-muted-foreground">Volume:</span>
+            <span className="font-medium text-foreground">
               {historicalData.length > 0 && historicalData[historicalData.length - 1]?.volume 
                 ? (historicalData[historicalData.length - 1].volume / 1000000).toFixed(1) + 'M'
                 : 'N/A'
@@ -105,10 +105,10 @@ export function TradingChart() {
             </span>
           </div>
           <div className="flex items-center space-x-4">
-            <button className="text-blue-600 hover:text-blue-700">
+            <button className="text-primary hover:text-primary/80 transition-colors">
               Indicators
             </button>
-            <button className="text-blue-600 hover:text-blue-700">
+            <button className="text-primary hover:text-primary/80 transition-colors">
               Drawing Tools
             </button>
           </div>
@@ -157,7 +157,7 @@ function ChartCanvas({
     const chartHeight = rect.height - padding * 2;
 
     // Draw grid
-    ctx.strokeStyle = '#f0f0f0';
+    ctx.strokeStyle = 'hsl(217.2 32.6% 17.5%)'; // border color
     ctx.lineWidth = 1;
     
     // Horizontal grid lines
@@ -179,7 +179,7 @@ function ChartCanvas({
     }
 
     // Draw price labels
-    ctx.fillStyle = '#666';
+    ctx.fillStyle = 'hsl(215 20.2% 65.1%)'; // muted-foreground color
     ctx.font = '12px sans-serif';
     ctx.textAlign = 'right';
     

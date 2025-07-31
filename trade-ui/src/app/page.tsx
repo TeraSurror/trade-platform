@@ -1,6 +1,5 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { PortfolioSummary } from '@/components/portfolio-summary';
 import { MarketOverview } from '@/components/market-overview';
 import { NewsFeed } from '@/components/news-feed';

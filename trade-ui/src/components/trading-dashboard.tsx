@@ -1,28 +1,28 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useAppStore } from '@/lib/store';
-import { PositionsWatchlist } from './positions-watchlist';
-import { TradingChart } from './trading-chart';
-import { TradeButtons } from './trade-buttons';
-import { NewsPanel } from './news-panel';
-import { EventsPanel } from './events-panel';
+import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useAppStore } from "@/lib/store";
+import { PositionsWatchlist } from "./positions-watchlist";
+import { TradingChart } from "./trading-chart";
+import { TradeButtons } from "./trade-buttons";
+import { NewsPanel } from "./news-panel";
+import { EventsPanel } from "./events-panel";
 
-const API_BASE = 'http://localhost:8000';
+const API_BASE = "http://localhost:8000";
 
 export function TradingDashboard() {
-  const { 
-    selectedSymbol, 
-    setWatchlist, 
-    setHistoricalData, 
-    setNews, 
-    setEvents 
+  const {
+    selectedSymbol,
+    setWatchlist,
+    setHistoricalData,
+    setNews,
+    setEvents,
   } = useAppStore();
 
   // Fetch watchlist data
   const { data: marketData } = useQuery({
-    queryKey: ['market-overview'],
+    queryKey: ["market-overview"],
     queryFn: async () => {
       const response = await fetch(`${API_BASE}/api/market/overview`);
       return response.json();
@@ -32,9 +32,11 @@ export function TradingDashboard() {
 
   // Fetch historical data for selected symbol
   const { data: historicalData } = useQuery({
-    queryKey: ['historical-data', selectedSymbol],
+    queryKey: ["historical-data", selectedSymbol],
     queryFn: async () => {
-      const response = await fetch(`${API_BASE}/api/stocks/${selectedSymbol}/historical?limit=100`);
+      const response = await fetch(
+        `${API_BASE}/api/stocks/${selectedSymbol}/historical?limit=100`
+      );
       return response.json();
     },
     enabled: !!selectedSymbol,
@@ -47,8 +49,11 @@ export function TradingDashboard() {
         symbol: item.symbol,
         name: getCompanyName(item.symbol),
         price: item.current_price,
-        change: calculateChange(item.current_price, item['30_day_avg']),
-        changePercent: calculateChangePercent(item.current_price, item['30_day_avg']),
+        change: calculateChange(item.current_price, item["30_day_avg"]),
+        changePercent: calculateChangePercent(
+          item.current_price,
+          item["30_day_avg"]
+        ),
       }));
       setWatchlist(watchlistItems);
     }
@@ -62,9 +67,11 @@ export function TradingDashboard() {
 
   // Fetch news data
   const { data: newsData } = useQuery({
-    queryKey: ['news', selectedSymbol],
+    queryKey: ["news", selectedSymbol],
     queryFn: async () => {
-      const response = await fetch(`${API_BASE}/api/news?symbol=${selectedSymbol}`);
+      const response = await fetch(
+        `${API_BASE}/api/news?symbol=${selectedSymbol}`
+      );
       return response.json();
     },
     refetchInterval: 60000, // Refresh every minute
@@ -72,9 +79,11 @@ export function TradingDashboard() {
 
   // Fetch events data
   const { data: eventsData } = useQuery({
-    queryKey: ['events', selectedSymbol],
+    queryKey: ["events", selectedSymbol],
     queryFn: async () => {
-      const response = await fetch(`${API_BASE}/api/events?symbol=${selectedSymbol}`);
+      const response = await fetch(
+        `${API_BASE}/api/events?symbol=${selectedSymbol}`
+      );
       return response.json();
     },
     refetchInterval: 300000, // Refresh every 5 minutes
@@ -90,7 +99,7 @@ export function TradingDashboard() {
         url: item.url,
         publishedAt: item.published_at,
         source: item.source,
-        sentiment: item.sentiment
+        sentiment: item.sentiment,
       }));
       setNews(formattedNews);
     }
@@ -104,7 +113,7 @@ export function TradingDashboard() {
         type: item.type,
         title: item.title,
         date: item.date,
-        description: item.description
+        description: item.description,
       }));
       setEvents(formattedEvents);
     }
@@ -115,15 +124,15 @@ export function TradingDashboard() {
       {/* Top Bar */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-4">
-          <div className="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
+          <div className="px-3 py-1 bg-success/20 text-success rounded-full text-sm font-medium">
             Streaming market quotes
           </div>
-          <div className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
+          <div className="px-3 py-1 bg-primary/20 text-primary rounded-full text-sm font-medium">
             Option analysis
           </div>
         </div>
         <div className="flex items-center space-x-4">
-          <button className="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-sm font-medium hover:bg-gray-200">
+          <button className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm font-medium hover:bg-secondary/80 transition-colors">
             Settings
           </button>
           <TradeButtons />
@@ -155,13 +164,13 @@ export function TradingDashboard() {
 // Helper functions
 function getCompanyName(symbol: string): string {
   const names: Record<string, string> = {
-    'AAPL': 'Apple Inc.',
-    'MSFT': 'Microsoft Corporation',
-    'GOOG': 'Alphabet Inc.',
-    'TSLA': 'Tesla, Inc.',
-    'IBM': 'International Business Machines',
-    'WMT': 'Walmart Inc.',
-    'UL': 'Unilever PLC'
+    AAPL: "Apple Inc.",
+    MSFT: "Microsoft Corporation",
+    GOOG: "Alphabet Inc.",
+    TSLA: "Tesla, Inc.",
+    IBM: "International Business Machines",
+    WMT: "Walmart Inc.",
+    UL: "Unilever PLC",
   };
   return names[symbol] || symbol;
 }
