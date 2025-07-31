@@ -100,6 +100,106 @@ async def get_market_overview():
     
     return {"market_data": overview, "total_symbols": len(overview)}
 
+@app.get("/api/news")
+async def get_news(symbol: Optional[str] = Query(None, description="Filter news by symbol")):
+    """Get market news, optionally filtered by symbol"""
+    # Mock news data - in a real app, this would come from a news API
+    news_data = [
+        {
+            "id": "1",
+            "title": "Apple Reports Strong Q4 Earnings Beat Expectations",
+            "summary": "Apple Inc. reported quarterly earnings that exceeded Wall Street expectations, driven by strong iPhone sales and services revenue growth.",
+            "url": "https://example.com/news/1",
+            "published_at": "2025-07-30T10:00:00Z",
+            "source": "MarketWatch",
+            "sentiment": "positive",
+            "symbols": ["AAPL"]
+        },
+        {
+            "id": "2",
+            "title": "Tech Stocks Rally on AI Optimism",
+            "summary": "Technology stocks surged as investors remain optimistic about artificial intelligence developments and their potential impact on earnings.",
+            "url": "https://example.com/news/2",
+            "published_at": "2025-07-30T09:30:00Z",
+            "source": "Reuters",
+            "sentiment": "positive",
+            "symbols": ["AAPL", "MSFT", "GOOG"]
+        },
+        {
+            "id": "3",
+            "title": "Microsoft Azure Growth Slows in Latest Quarter",
+            "summary": "Microsoft's cloud computing division showed signs of slowing growth, raising concerns about increased competition in the cloud market.",
+            "url": "https://example.com/news/3",
+            "published_at": "2025-07-30T08:15:00Z",
+            "source": "Bloomberg",
+            "sentiment": "negative",
+            "symbols": ["MSFT"]
+        },
+        {
+            "id": "4",
+            "title": "Tesla Announces New Gigafactory in Texas",
+            "summary": "Tesla revealed plans for a new manufacturing facility in Texas, expected to increase production capacity by 40% over the next two years.",
+            "url": "https://example.com/news/4",
+            "published_at": "2025-07-30T07:45:00Z",
+            "source": "CNBC",
+            "sentiment": "positive",
+            "symbols": ["TSLA"]
+        }
+    ]
+    
+    # Filter by symbol if provided
+    if symbol:
+        filtered_news = [news for news in news_data if symbol.upper() in news["symbols"]]
+        return {"news": filtered_news, "symbol": symbol.upper(), "count": len(filtered_news)}
+    
+    return {"news": news_data, "count": len(news_data)}
+
+@app.get("/api/events")
+async def get_events(symbol: Optional[str] = Query(None, description="Filter events by symbol")):
+    """Get upcoming market events, optionally filtered by symbol"""
+    # Mock events data - in a real app, this would come from a financial calendar API
+    events_data = [
+        {
+            "id": "1",
+            "symbol": "AAPL",
+            "type": "earnings",
+            "title": "Q4 2025 Earnings Report",
+            "date": "2025-08-15T16:30:00Z",
+            "description": "Apple Inc. quarterly earnings announcement"
+        },
+        {
+            "id": "2",
+            "symbol": "MSFT",
+            "type": "earnings",
+            "title": "Q4 2025 Earnings Report",
+            "date": "2025-08-20T16:30:00Z",
+            "description": "Microsoft Corporation quarterly earnings announcement"
+        },
+        {
+            "id": "3",
+            "symbol": "AAPL",
+            "type": "dividend",
+            "title": "Dividend Payment",
+            "date": "2025-08-10T00:00:00Z",
+            "description": "Quarterly dividend payment to shareholders"
+        },
+        {
+            "id": "4",
+            "symbol": "TSLA",
+            "type": "other",
+            "title": "Investor Day 2025",
+            "date": "2025-09-01T18:00:00Z",
+            "description": "Annual investor presentation and product updates"
+        }
+    ]
+    
+    # Filter by symbol if provided
+    if symbol:
+        filtered_events = [event for event in events_data if event["symbol"] == symbol.upper()]
+        return {"events": filtered_events, "symbol": symbol.upper(), "count": len(filtered_events)}
+    
+    return {"events": events_data, "count": len(events_data)}
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)

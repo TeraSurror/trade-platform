@@ -7,13 +7,15 @@ import {
   TrendingUp, 
   MessageSquare, 
   Settings,
-  PieChart
+  PieChart,
+  BarChart3
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/lib/store';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+  { name: 'Trading', href: '/trading', icon: BarChart3 },
   { name: 'Portfolio', href: '/portfolio', icon: PieChart },
   { name: 'Markets', href: '/markets', icon: TrendingUp },
   { name: 'Settings', href: '/settings', icon: Settings },

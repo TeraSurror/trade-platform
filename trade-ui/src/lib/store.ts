@@ -1,11 +1,15 @@
 import { create } from 'zustand';
-import { Stock, Portfolio, NewsItem, ChatMessage } from '@/types';
+import { Stock, Portfolio, NewsItem, ChatMessage, WatchlistItem, HistoricalData, Event } from '@/types';
 
 interface AppState {
   // Market data
   stocks: Stock[];
   portfolio: Portfolio | null;
   news: NewsItem[];
+  watchlist: WatchlistItem[];
+  selectedSymbol: string;
+  historicalData: HistoricalData[];
+  events: Event[];
   
   // Chat
   chatMessages: ChatMessage[];
@@ -18,6 +22,10 @@ interface AppState {
   setStocks: (stocks: Stock[]) => void;
   setPortfolio: (portfolio: Portfolio) => void;
   setNews: (news: NewsItem[]) => void;
+  setWatchlist: (watchlist: WatchlistItem[]) => void;
+  setSelectedSymbol: (symbol: string) => void;
+  setHistoricalData: (data: HistoricalData[]) => void;
+  setEvents: (events: Event[]) => void;
   addChatMessage: (message: ChatMessage) => void;
   toggleChat: () => void;
   setLoading: (loading: boolean) => void;
@@ -28,6 +36,10 @@ export const useAppStore = create<AppState>((set) => ({
   stocks: [],
   portfolio: null,
   news: [],
+  watchlist: [],
+  selectedSymbol: 'AAPL',
+  historicalData: [],
+  events: [],
   chatMessages: [],
   isChatOpen: false,
   isLoading: false,
@@ -36,6 +48,10 @@ export const useAppStore = create<AppState>((set) => ({
   setStocks: (stocks) => set({ stocks }),
   setPortfolio: (portfolio) => set({ portfolio }),
   setNews: (news) => set({ news }),
+  setWatchlist: (watchlist) => set({ watchlist }),
+  setSelectedSymbol: (selectedSymbol) => set({ selectedSymbol }),
+  setHistoricalData: (historicalData) => set({ historicalData }),
+  setEvents: (events) => set({ events }),
   addChatMessage: (message) => 
     set((state) => ({ 
       chatMessages: [...state.chatMessages, message] 

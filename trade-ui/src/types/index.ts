@@ -39,12 +39,12 @@ export interface NewsItem {
   url: string;
   publishedAt: string;
   source: string;
-  sentiment?: 'positive' | 'negative' | 'neutral';
+  sentiment?: "positive" | "negative" | "neutral";
 }
 
 export interface ChatMessage {
   id: string;
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
   timestamp: Date;
 }
@@ -54,4 +54,38 @@ export interface MarketStatus {
   nextOpen?: Date;
   nextClose?: Date;
   timezone: string;
+}
+
+export interface HistoricalData {
+  timestamp: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
+export interface WatchlistItem {
+  symbol: string;
+  name: string;
+  price: number;
+  change: number;
+  changePercent: number;
+}
+
+export interface TradeOrder {
+  symbol: string;
+  type: "buy" | "sell";
+  quantity: number;
+  price?: number;
+  orderType: "market" | "limit";
+}
+
+export interface Event {
+  id: string;
+  symbol: string;
+  type: "earnings" | "dividend" | "split" | "other";
+  title: string;
+  date: string;
+  description?: string;
 }

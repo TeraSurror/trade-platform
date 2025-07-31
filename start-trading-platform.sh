@@ -46,7 +46,7 @@ fi
 
 # Start frontend
 echo "🎨 Starting frontend..."
-cd trading-ui
+cd trade-ui
 
 # Check if node_modules exists
 if [ ! -d "node_modules" ]; then
