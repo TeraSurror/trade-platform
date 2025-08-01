@@ -120,7 +120,7 @@ export function TradingDashboard() {
   }, [eventsData, setEvents]);
 
   return (
-    <div className="h-screen bg-background p-4">
+    <div className="h-screen bg-background p-4 overflow-hidden">
       {/* Top Bar */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-4">

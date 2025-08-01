@@ -17,6 +17,7 @@ interface AppState {
   
   // UI state
   isLoading: boolean;
+  isSidebarCollapsed: boolean;
   
   // Actions
   setStocks: (stocks: Stock[]) => void;
@@ -29,6 +30,7 @@ interface AppState {
   addChatMessage: (message: ChatMessage) => void;
   toggleChat: () => void;
   setLoading: (loading: boolean) => void;
+  toggleSidebar: () => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -43,6 +45,7 @@ export const useAppStore = create<AppState>((set) => ({
   chatMessages: [],
   isChatOpen: false,
   isLoading: false,
+  isSidebarCollapsed: false,
   
   // Actions
   setStocks: (stocks) => set({ stocks }),
@@ -58,4 +61,5 @@ export const useAppStore = create<AppState>((set) => ({
     })),
   toggleChat: () => set((state) => ({ isChatOpen: !state.isChatOpen })),
   setLoading: (isLoading) => set({ isLoading }),
+  toggleSidebar: () => set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
 }));

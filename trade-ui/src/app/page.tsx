@@ -5,6 +5,7 @@ import { MarketOverview } from '@/components/market-overview';
 import { NewsFeed } from '@/components/news-feed';
 import { ChatBot } from '@/components/chat-bot';
 import { useAppStore } from '@/lib/store';
+import { cn } from '@/lib/utils';
 
 export default function Dashboard() {
   const { isChatOpen } = useAppStore();
@@ -43,6 +44,3 @@ export default function Dashboard() {
   );
 }
 
-function cn(...classes: string[]) {
-  return classes.filter(Boolean).join(' ');
-}

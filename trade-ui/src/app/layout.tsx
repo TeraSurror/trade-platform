@@ -4,6 +4,7 @@ import './globals.css';
 import { Providers } from './providers';
 import { Ticker } from '@/components/ticker';
 import { Sidebar } from '@/components/sidebar';
+import { LayoutWrapper } from '@/components/layout-wrapper';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -25,9 +26,9 @@ export default function RootLayout({
             <Ticker />
             <div className="flex">
               <Sidebar />
-              <main className="flex-1 pt-12">
+              <LayoutWrapper>
                 {children}
-              </main>
+              </LayoutWrapper>
             </div>
           </div>
         </Providers>
