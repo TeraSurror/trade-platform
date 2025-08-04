@@ -1,6 +1,5 @@
 env
 venv
-project_data
 __pycache__
 *.pyc
 *.pyo
