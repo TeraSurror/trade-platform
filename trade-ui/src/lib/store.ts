@@ -17,7 +17,6 @@ interface AppState {
   
   // Chat
   chatMessages: ChatMessage[];
-  isChatOpen: boolean;
   
   // UI state
   isLoading: boolean;
@@ -35,7 +34,6 @@ interface AppState {
   setHistoricalData: (data: HistoricalData[]) => void;
   setEvents: (events: Event[]) => void;
   addChatMessage: (message: ChatMessage) => void;
-  toggleChat: () => void;
   setLoading: (loading: boolean) => void;
   toggleSidebar: () => void;
 }
@@ -52,7 +50,6 @@ export const useAppStore = create<AppState>((set) => ({
   historicalData: [],
   events: [],
   chatMessages: [],
-  isChatOpen: false,
   isLoading: false,
   isSidebarCollapsed: false,
   
@@ -71,7 +68,6 @@ export const useAppStore = create<AppState>((set) => ({
     set((state) => ({ 
       chatMessages: [...state.chatMessages, message] 
     })),
-  toggleChat: () => set((state) => ({ isChatOpen: !state.isChatOpen })),
   setLoading: (isLoading) => set({ isLoading }),
   toggleSidebar: () => set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
 }));

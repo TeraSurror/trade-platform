@@ -5,8 +5,12 @@ import { Send, X, Bot, User } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { ChatMessage } from '@/types';
 
-export function ChatBot() {
-  const { chatMessages, addChatMessage, toggleChat } = useAppStore();
+interface ChatBotProps {
+  standalone?: boolean;
+}
+
+export function ChatBot({ standalone = false }: ChatBotProps) {
+  const { chatMessages, addChatMessage } = useAppStore();
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -48,19 +52,17 @@ export function ChatBot() {
   };
 
   return (
-    <div className="fixed right-0 top-12 bottom-0 w-96 bg-card border-l border-border flex flex-col">
+    <div className={standalone 
+      ? "h-full bg-card border border-border rounded-lg flex flex-col" 
+      : "fixed right-0 top-12 bottom-0 w-96 bg-card border-l border-border flex flex-col"
+    }>
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-border">
         <div className="flex items-center">
           <Bot className="w-5 h-5 text-primary mr-2" />
           <h3 className="font-semibold text-foreground">AI Assistant</h3>
         </div>
-        <button
-          onClick={toggleChat}
-          className="text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <X className="w-5 h-5" />
-        </button>
+
       </div>
 
       {/* Messages */}

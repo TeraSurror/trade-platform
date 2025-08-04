@@ -3,10 +3,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
 import { TrendingUp, TrendingDown } from 'lucide-react';
-import { formatCurrency, formatPercent, cn } from '@/lib/utils';
+import { formatCurrency, formatPercent } from '@/lib/utils';
 import { PortfolioHolding } from '@/types';
-import { ChatBot } from '@/components/chat-bot';
-import { useAppStore } from '@/lib/store';
 
 const mockHoldings: PortfolioHolding[] = [
   {
@@ -60,8 +58,6 @@ const sectorData = [
 ];
 
 export default function Portfolio() {
-  const { isChatOpen } = useAppStore();
-
   const { data: holdings = mockHoldings } = useQuery({
     queryKey: ['portfolio-holdings'],
     queryFn: async () => mockHoldings,
@@ -72,12 +68,8 @@ export default function Portfolio() {
   const totalGainLossPercent = (totalGainLoss / (totalValue - totalGainLoss)) * 100;
 
   return (
-    <div className="flex h-screen">
-      <div className={cn(
-        'flex-1 p-6 transition-all duration-300',
-        isChatOpen ? 'mr-96' : 'mr-0'
-      )}>
-        <div className="max-w-7xl mx-auto">
+    <div className="p-6">
+      <div className="max-w-7xl mx-auto">
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-foreground">Portfolio</h1>
             <p className="text-muted-foreground mt-2">
@@ -239,8 +231,5 @@ export default function Portfolio() {
           </div>
         </div>
       </div>
-      
-      {isChatOpen && <ChatBot />}
-    </div>
   );
 }
