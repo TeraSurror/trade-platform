@@ -1,7 +1,11 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional
+from datetime import timedelta
 from data_service import HistoricalDataService
+from auth.auth import authenticate_user, create_access_token, get_current_user, get_password_hash, ACCESS_TOKEN_EXPIRE_MINUTES
+from auth.models import UserCreate, UserLogin, Token, User
+from auth.database import db_manager
 
 app = FastAPI(title="Trade Backend", version="1.0.0")
 
@@ -25,8 +29,61 @@ async def health_check():
 async def root():
     return {"message": "Welcome to Trade Backend API"}
 
+# Authentication endpoints
+@app.post("/auth/signup", response_model=Token)
+async def signup(user: UserCreate):
+    """Create a new user account"""
+    # Check if user already exists
+    existing_user = db_manager.get_user_by_email(user.email)
+    if existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email already registered"
+        )
+    
+    # Create new user
+    hashed_password = get_password_hash(user.password)
+    new_user = db_manager.create_user(user.email, user.full_name, hashed_password)
+    
+    if not new_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Could not create user"
+        )
+    
+    # Create access token
+    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = create_access_token(
+        data={"sub": user.email}, expires_delta=access_token_expires
+    )
+    
+    return {"access_token": access_token, "token_type": "bearer"}
+
+@app.post("/auth/login", response_model=Token)
+async def login(user: UserLogin):
+    """Authenticate user and return access token"""
+    authenticated_user = authenticate_user(user.email, user.password)
+    if not authenticated_user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = create_access_token(
+        data={"sub": authenticated_user["email"]}, expires_delta=access_token_expires
+    )
+    
+    return {"access_token": access_token, "token_type": "bearer"}
+
+@app.get("/auth/me", response_model=User)
+async def get_current_user_info(current_user: User = Depends(get_current_user)):
+    """Get current user information"""
+    return current_user
+
 @app.get("/api/symbols")
-async def get_symbols():
+async def get_symbols(current_user: User = Depends(get_current_user)):
     """Get list of available stock symbols"""
     symbols = data_service.get_available_symbols()
     return {"symbols": symbols, "count": len(symbols)}
@@ -34,6 +91,7 @@ async def get_symbols():
 @app.get("/api/stocks/{symbol}/historical")
 async def get_historical_data(
     symbol: str,
+    current_user: User = Depends(get_current_user),
     start_date: Optional[str] = Query(None, description="Start date (YYYY-MM-DD)"),
     end_date: Optional[str] = Query(None, description="End date (YYYY-MM-DD)"),
     limit: Optional[int] = Query(None, description="Limit number of records")
@@ -45,7 +103,7 @@ async def get_historical_data(
     return result
 
 @app.get("/api/stocks/{symbol}/latest")
-async def get_latest_price(symbol: str):
+async def get_latest_price(symbol: str, current_user: User = Depends(get_current_user)):
     """Get the latest price data for a stock symbol"""
     result = data_service.get_latest_price(symbol)
     if "error" in result:
@@ -55,6 +113,7 @@ async def get_latest_price(symbol: str):
 @app.get("/api/stocks/{symbol}/range")
 async def get_price_range(
     symbol: str,
+    current_user: User = Depends(get_current_user),
     days: int = Query(30, description="Number of days to analyze")
 ):
     """Get price range statistics for the last N days"""
@@ -64,7 +123,10 @@ async def get_price_range(
     return result
 
 @app.get("/api/stocks/batch/latest")
-async def get_batch_latest_prices(symbols: str = Query(..., description="Comma-separated list of symbols")):
+async def get_batch_latest_prices(
+    symbols: str = Query(..., description="Comma-separated list of symbols"),
+    current_user: User = Depends(get_current_user)
+):
     """Get latest prices for multiple symbols"""
     symbol_list = [s.strip().upper() for s in symbols.split(",")]
     results = {}
@@ -79,7 +141,7 @@ async def get_batch_latest_prices(symbols: str = Query(..., description="Comma-s
     return {"results": results, "requested_symbols": symbol_list}
 
 @app.get("/api/market/overview")
-async def get_market_overview():
+async def get_market_overview(current_user: User = Depends(get_current_user)):
     """Get overview of all available stocks with latest prices"""
     symbols = data_service.get_available_symbols()
     overview = []
@@ -101,7 +163,10 @@ async def get_market_overview():
     return {"market_data": overview, "total_symbols": len(overview)}
 
 @app.get("/api/news")
-async def get_news(symbol: Optional[str] = Query(None, description="Filter news by symbol")):
+async def get_news(
+    current_user: User = Depends(get_current_user),
+    symbol: Optional[str] = Query(None, description="Filter news by symbol")
+):
     """Get market news, optionally filtered by symbol"""
     # Mock news data - in a real app, this would come from a news API
     news_data = [
@@ -155,7 +220,10 @@ async def get_news(symbol: Optional[str] = Query(None, description="Filter news 
     return {"news": news_data, "count": len(news_data)}
 
 @app.get("/api/events")
-async def get_events(symbol: Optional[str] = Query(None, description="Filter events by symbol")):
+async def get_events(
+    current_user: User = Depends(get_current_user),
+    symbol: Optional[str] = Query(None, description="Filter events by symbol")
+):
     """Get upcoming market events, optionally filtered by symbol"""
     # Mock events data - in a real app, this would come from a financial calendar API
     events_data = [

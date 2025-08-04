@@ -67,6 +67,9 @@ echo "🖥️  Frontend UI: http://localhost:3000"
 echo ""
 echo "📖 API Documentation: http://localhost:8000/docs"
 echo ""
+echo "🔐 Authentication is now required!"
+echo "   Create an account or login to access the trading platform."
+echo ""
 echo "Press Ctrl+C to stop both servers"
 
 # Function to cleanup on exit

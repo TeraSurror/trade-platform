@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { Providers } from './providers';
+import { AuthProvider } from '@/components/auth/auth-provider';
 import { Ticker } from '@/components/ticker';
 import { Sidebar } from '@/components/sidebar';
 import { LayoutWrapper } from '@/components/layout-wrapper';
@@ -22,15 +23,17 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className={inter.className}>
         <Providers>
-          <div className="min-h-screen bg-background">
-            <Ticker />
-            <div className="flex">
-              <Sidebar />
-              <LayoutWrapper>
-                {children}
-              </LayoutWrapper>
+          <AuthProvider>
+            <div className="min-h-screen bg-background">
+              <Ticker />
+              <div className="flex">
+                <Sidebar />
+                <LayoutWrapper>
+                  {children}
+                </LayoutWrapper>
+              </div>
             </div>
-          </div>
+          </AuthProvider>
         </Providers>
       </body>
     </html>

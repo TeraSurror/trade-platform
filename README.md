@@ -1,8 +1,16 @@
-# Trading Dashboard
+# MiraiX Trading Platform
 
-A comprehensive trading dashboard that matches the provided design with real-time market data integration.
+A comprehensive trading platform with authentication and real-time market data integration.
 
 ## Features
+
+### 🔐 Authentication System
+
+- **User Registration**: Create new accounts with email and password
+- **Secure Login**: JWT-based authentication with token management
+- **Protected Routes**: All trading features require authentication
+- **Session Management**: Automatic token refresh and logout functionality
+- **User Profile**: Display user information in the sidebar
 
 ### 🎯 Core Components
 
@@ -46,24 +54,35 @@ A comprehensive trading dashboard that matches the provided design with real-tim
 - **Charts**: Custom canvas-based charting solution
 
 #### Backend Integration
-- **Market Data**: `/api/market/overview` for watchlist data
-- **Historical Data**: `/api/stocks/{symbol}/historical` for charts
-- **News**: `/api/news` with optional symbol filtering
-- **Events**: `/api/events` for upcoming corporate events
+- **Authentication**: JWT-based user authentication with SQLite database
+- **Market Data**: `/api/market/overview` for watchlist data (protected)
+- **Historical Data**: `/api/stocks/{symbol}/historical` for charts (protected)
+- **News**: `/api/news` with optional symbol filtering (protected)
+- **Events**: `/api/events` for upcoming corporate events (protected)
 
-#### New API Endpoints Added
+#### API Endpoints
 ```python
+# Authentication
+POST /auth/signup                      # Create new user account
+POST /auth/login                       # User login
+GET  /auth/me                          # Get current user info
+
+# Market Data (All require authentication)
+GET /api/market/overview               # Market overview
+GET /api/stocks/{symbol}/historical    # Historical data
 GET /api/news?symbol={SYMBOL}          # Market news
 GET /api/events?symbol={SYMBOL}        # Corporate events
 ```
 
 ### 🚀 Usage
 
-1. **Navigation**: Click "Trading" in the sidebar to access the dashboard
-2. **Symbol Selection**: Click any stock in the watchlist to view its chart
-3. **Trading**: Use Buy/Sell buttons to place orders
-4. **Chart Interaction**: Switch between candlestick/line views and timeframes
-5. **News & Events**: Stay updated with relevant market information
+1. **Authentication**: Create an account or login to access the platform
+2. **Navigation**: Click "Trading" in the sidebar to access the dashboard
+3. **Symbol Selection**: Click any stock in the watchlist to view its chart
+4. **Trading**: Use Buy/Sell buttons to place orders
+5. **Chart Interaction**: Switch between candlestick/line views and timeframes
+6. **News & Events**: Stay updated with relevant market information
+7. **Logout**: Use the logout button in the sidebar to end your session
 
 ### 📱 Responsive Design
 
@@ -90,8 +109,38 @@ The dashboard maintains the existing application theme:
 
 ## Getting Started
 
-1. Start the backend server: `python trade-backend/main.py`
-2. Start the frontend: `npm run dev` in `trade-ui/`
-3. Navigate to `http://localhost:3000/trading`
+### Quick Start
+Run the startup script to launch both servers:
+```bash
+./start-trading-platform.sh
+```
 
-The dashboard will automatically load market data and begin real-time updates.
+### Manual Setup
+
+#### Backend Setup
+```bash
+cd trade-backend
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python main.py
+```
+
+#### Frontend Setup
+```bash
+cd trade-ui
+npm install
+npm run dev
+```
+
+### Access the Platform
+
+1. Navigate to `http://localhost:3000`
+2. Create a new account or login with existing credentials
+3. Access the trading dashboard and other features
+
+**Note**: Authentication is required to access all trading features. The platform will redirect unauthenticated users to the login page.
+
+### Database
+
+The application uses SQLite for user data storage. The database file (`trade_platform.db`) will be created automatically in the backend directory on first run.

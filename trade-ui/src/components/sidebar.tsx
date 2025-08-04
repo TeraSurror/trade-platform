@@ -4,16 +4,17 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, 
-  TrendingUp, 
   MessageSquare, 
-  Settings,
   PieChart,
   BarChart3,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  LogOut,
+  User
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/lib/store';
+import { AuthService } from '@/lib/auth';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
@@ -26,7 +27,12 @@ const navigation = [
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { toggleChat, isChatOpen, isSidebarCollapsed, toggleSidebar } = useAppStore();
+  const { toggleChat, isChatOpen, isSidebarCollapsed, toggleSidebar, user, logout } = useAppStore();
+
+  const handleLogout = () => {
+    AuthService.removeToken();
+    logout();
+  };
 
   return (
     <div className={cn(
@@ -110,6 +116,53 @@ export function Sidebar() {
             {isSidebarCollapsed && (
               <div className="absolute left-full ml-2 px-2 py-1 bg-popover text-popover-foreground text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50">
                 AI Assistant
+              </div>
+            )}
+          </button>
+        </div>
+
+        {/* User Info & Logout */}
+        <div className="p-4 border-t border-border space-y-2">
+          {/* User Info */}
+          <div className={cn(
+            'flex items-center px-3 py-2 rounded-lg bg-muted/50',
+            isSidebarCollapsed && 'justify-center'
+          )}>
+            <User className={cn(
+              "h-5 w-5 text-muted-foreground",
+              !isSidebarCollapsed && "mr-3"
+            )} />
+            {!isSidebarCollapsed && (
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">
+                  {user?.full_name}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {user?.email}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Logout Button */}
+          <button
+            onClick={handleLogout}
+            className={cn(
+              'flex items-center w-full px-3 py-2 rounded-lg text-sm font-medium transition-colors text-red-500 hover:text-red-400 hover:bg-red-500/10 group relative',
+              isSidebarCollapsed && 'justify-center'
+            )}
+            title={isSidebarCollapsed ? 'Logout' : undefined}
+          >
+            <LogOut className={cn(
+              "h-5 w-5",
+              !isSidebarCollapsed && "mr-3"
+            )} />
+            {!isSidebarCollapsed && 'Logout'}
+            
+            {/* Tooltip for collapsed state */}
+            {isSidebarCollapsed && (
+              <div className="absolute left-full ml-2 px-2 py-1 bg-popover text-popover-foreground text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50">
+                Logout
               </div>
             )}
           </button>

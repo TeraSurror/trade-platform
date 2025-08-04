@@ -3,13 +3,12 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@/lib/store";
+import { AuthService } from "@/lib/auth";
 import { PositionsWatchlist } from "./positions-watchlist";
 import { TradingChart } from "./trading-chart";
 import { TradeButtons } from "./trade-buttons";
 import { NewsPanel } from "./news-panel";
 import { EventsPanel } from "./events-panel";
-
-const API_BASE = "http://localhost:8000";
 
 export function TradingDashboard() {
   const {
@@ -24,7 +23,8 @@ export function TradingDashboard() {
   const { data: marketData } = useQuery({
     queryKey: ["market-overview"],
     queryFn: async () => {
-      const response = await fetch(`${API_BASE}/api/market/overview`);
+      const response = await AuthService.apiRequest('/api/market/overview');
+      if (!response.ok) throw new Error('Failed to fetch market data');
       return response.json();
     },
     refetchInterval: 30000, // Refresh every 30 seconds
@@ -34,9 +34,10 @@ export function TradingDashboard() {
   const { data: historicalData } = useQuery({
     queryKey: ["historical-data", selectedSymbol],
     queryFn: async () => {
-      const response = await fetch(
-        `${API_BASE}/api/stocks/${selectedSymbol}/historical?limit=100`
+      const response = await AuthService.apiRequest(
+        `/api/stocks/${selectedSymbol}/historical?limit=100`
       );
+      if (!response.ok) throw new Error('Failed to fetch historical data');
       return response.json();
     },
     enabled: !!selectedSymbol,
@@ -69,9 +70,10 @@ export function TradingDashboard() {
   const { data: newsData } = useQuery({
     queryKey: ["news", selectedSymbol],
     queryFn: async () => {
-      const response = await fetch(
-        `${API_BASE}/api/news?symbol=${selectedSymbol}`
+      const response = await AuthService.apiRequest(
+        `/api/news?symbol=${selectedSymbol}`
       );
+      if (!response.ok) throw new Error('Failed to fetch news data');
       return response.json();
     },
     refetchInterval: 60000, // Refresh every minute
@@ -81,9 +83,10 @@ export function TradingDashboard() {
   const { data: eventsData } = useQuery({
     queryKey: ["events", selectedSymbol],
     queryFn: async () => {
-      const response = await fetch(
-        `${API_BASE}/api/events?symbol=${selectedSymbol}`
+      const response = await AuthService.apiRequest(
+        `/api/events?symbol=${selectedSymbol}`
       );
+      if (!response.ok) throw new Error('Failed to fetch events data');
       return response.json();
     },
     refetchInterval: 300000, // Refresh every 5 minutes

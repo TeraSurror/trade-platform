@@ -1,7 +1,11 @@
 import { create } from 'zustand';
-import { Stock, Portfolio, NewsItem, ChatMessage, WatchlistItem, HistoricalData, Event } from '@/types';
+import { Stock, Portfolio, NewsItem, ChatMessage, WatchlistItem, HistoricalData, Event, AuthUser } from '@/types';
 
 interface AppState {
+  // Auth
+  user: AuthUser | null;
+  isAuthenticated: boolean;
+  
   // Market data
   stocks: Stock[];
   portfolio: Portfolio | null;
@@ -20,6 +24,9 @@ interface AppState {
   isSidebarCollapsed: boolean;
   
   // Actions
+  setUser: (user: AuthUser | null) => void;
+  setAuthenticated: (authenticated: boolean) => void;
+  logout: () => void;
   setStocks: (stocks: Stock[]) => void;
   setPortfolio: (portfolio: Portfolio) => void;
   setNews: (news: NewsItem[]) => void;
@@ -35,6 +42,8 @@ interface AppState {
 
 export const useAppStore = create<AppState>((set) => ({
   // Initial state
+  user: null,
+  isAuthenticated: false,
   stocks: [],
   portfolio: null,
   news: [],
@@ -48,6 +57,9 @@ export const useAppStore = create<AppState>((set) => ({
   isSidebarCollapsed: false,
   
   // Actions
+  setUser: (user) => set({ user, isAuthenticated: !!user }),
+  setAuthenticated: (isAuthenticated) => set({ isAuthenticated }),
+  logout: () => set({ user: null, isAuthenticated: false }),
   setStocks: (stocks) => set({ stocks }),
   setPortfolio: (portfolio) => set({ portfolio }),
   setNews: (news) => set({ news }),
