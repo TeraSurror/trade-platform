@@ -11,7 +11,7 @@ export function AuthPage() {
   return (
     <div className="min-h-screen bg-background flex">
       {/* Left side - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-600 to-purple-700 p-12 flex-col justify-center">
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-primary to-secondary p-12 flex-col justify-center">
         <div className="max-w-md">
           <div className="flex items-center gap-3 mb-8">
             <TrendingUp size={40} className="text-white" />
@@ -22,27 +22,27 @@ export function AuthPage() {
             Professional Trading Platform
           </h2>
           
-          <p className="text-blue-100 text-lg mb-8">
+          <p className="text-primary-foreground/80 text-lg mb-8">
             Access real-time market data, advanced analytics, and powerful trading tools 
             all in one comprehensive platform.
           </p>
           
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-2 h-2 bg-white rounded-full"></div>
-              <span className="text-blue-100">Real-time market data</span>
+              <div className="w-2 h-2 bg-primary-foreground rounded-full"></div>
+              <span className="text-primary-foreground/80">Real-time market data</span>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-2 h-2 bg-white rounded-full"></div>
-              <span className="text-blue-100">Advanced charting tools</span>
+              <div className="w-2 h-2 bg-primary-foreground rounded-full"></div>
+              <span className="text-primary-foreground/80">Advanced charting tools</span>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-2 h-2 bg-white rounded-full"></div>
-              <span className="text-blue-100">Portfolio management</span>
+              <div className="w-2 h-2 bg-primary-foreground rounded-full"></div>
+              <span className="text-primary-foreground/80">Portfolio management</span>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-2 h-2 bg-white rounded-full"></div>
-              <span className="text-blue-100">AI-powered insights</span>
+              <div className="w-2 h-2 bg-primary-foreground rounded-full"></div>
+              <span className="text-primary-foreground/80">AI-powered insights</span>
             </div>
           </div>
         </div>
@@ -54,7 +54,7 @@ export function AuthPage() {
           {/* Mobile branding */}
           <div className="lg:hidden text-center mb-8">
             <div className="flex items-center justify-center gap-3 mb-4">
-              <TrendingUp size={32} className="text-blue-600" />
+              <TrendingUp size={32} className="text-primary" />
               <h1 className="text-2xl font-bold text-foreground">MiraiX</h1>
             </div>
           </div>
