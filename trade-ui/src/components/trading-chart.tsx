@@ -18,7 +18,6 @@ export function TradingChart() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold text-foreground">{selectedSymbol}</h2>
-            <p className="text-sm text-muted-foreground">Real-time customizable charts</p>
           </div>
           <div className="flex items-center space-x-2">
             {/* Chart Type Toggle */}

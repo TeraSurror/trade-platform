@@ -141,7 +141,7 @@ function WatchlistContent({
               </div>
               <div>
                 <div className="font-medium text-sm text-foreground">{item.symbol}</div>
-                <div className="text-xs text-muted-foreground truncate max-w-[120px]">
+                <div className="text-xs text-muted-foreground truncate max-w-[80px]">
                   {item.name}
                 </div>
               </div>
