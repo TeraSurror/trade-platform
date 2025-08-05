@@ -14,6 +14,7 @@ interface AppState {
   selectedSymbol: string;
   historicalData: HistoricalData[];
   events: Event[];
+  timeframe: string;
   
   // Chat
   chatMessages: ChatMessage[];
@@ -33,6 +34,7 @@ interface AppState {
   setSelectedSymbol: (symbol: string) => void;
   setHistoricalData: (data: HistoricalData[]) => void;
   setEvents: (events: Event[]) => void;
+  setTimeframe: (timeframe: string) => void;
   addChatMessage: (message: ChatMessage) => void;
   setLoading: (loading: boolean) => void;
   toggleSidebar: () => void;
@@ -49,6 +51,7 @@ export const useAppStore = create<AppState>((set) => ({
   selectedSymbol: 'AAPL',
   historicalData: [],
   events: [],
+  timeframe: '3M',
   chatMessages: [],
   isLoading: false,
   isSidebarCollapsed: false,
@@ -64,6 +67,7 @@ export const useAppStore = create<AppState>((set) => ({
   setSelectedSymbol: (selectedSymbol) => set({ selectedSymbol }),
   setHistoricalData: (historicalData) => set({ historicalData }),
   setEvents: (events) => set({ events }),
+  setTimeframe: (timeframe) => set({ timeframe }),
   addChatMessage: (message) => 
     set((state) => ({ 
       chatMessages: [...state.chatMessages, message] 

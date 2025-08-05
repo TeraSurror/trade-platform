@@ -6,8 +6,7 @@ import { cn } from '@/lib/utils';
 
 // We'll use a simple candlestick chart implementation since lightweight-charts needs client-side rendering
 export function TradingChart() {
-  const { selectedSymbol, historicalData } = useAppStore();
-  const [timeframe, setTimeframe] = useState('1D');
+  const { selectedSymbol, historicalData, timeframe, setTimeframe } = useAppStore();
   const [chartType, setChartType] = useState<'candlestick' | 'line'>('candlestick');
 
   const timeframes = ['1D', '1W', '1M', '3M', '6M', '1Y'];
@@ -76,6 +75,7 @@ export function TradingChart() {
             data={historicalData} 
             type={chartType}
             symbol={selectedSymbol}
+            timeframe={timeframe}
           />
         ) : (
           <div className="h-full flex items-center justify-center text-muted-foreground">
@@ -85,7 +85,7 @@ export function TradingChart() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
               </div>
-              <p>Loading chart data...</p>
+              <p>Loading chart data for {timeframe}...</p>
               <p className="text-sm mt-1">Chart for {selectedSymbol} will appear here</p>
             </div>
           </div>
@@ -96,21 +96,23 @@ export function TradingChart() {
       <div className="p-4 border-t border-border bg-secondary/50">
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center space-x-4">
-            <span className="text-muted-foreground">Volume:</span>
-            <span className="font-medium text-foreground">
-              {historicalData.length > 0 && historicalData[historicalData.length - 1]?.volume 
-                ? (historicalData[historicalData.length - 1].volume / 1000000).toFixed(1) + 'M'
-                : 'N/A'
-              }
-            </span>
-          </div>
-          <div className="flex items-center space-x-4">
-            <button className="text-primary hover:text-primary/80 transition-colors">
-              Indicators
-            </button>
-            <button className="text-primary hover:text-primary/80 transition-colors">
-              Drawing Tools
-            </button>
+            <span className="text-muted-foreground">Period:</span>
+            <span className="font-medium text-foreground">{timeframe}</span>
+            <span className="text-muted-foreground">•</span>
+            <span className="text-muted-foreground">Data Points:</span>
+            <span className="font-medium text-foreground">{historicalData.length}</span>
+            {historicalData.length > 0 && (
+              <>
+                <span className="text-muted-foreground">•</span>
+                <span className="text-muted-foreground">Volume:</span>
+                <span className="font-medium text-foreground">
+                  {historicalData[historicalData.length - 1]?.volume 
+                    ? (historicalData[historicalData.length - 1].volume / 1000000).toFixed(1) + 'M'
+                    : 'N/A'
+                  }
+                </span>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -121,11 +123,13 @@ export function TradingChart() {
 function ChartCanvas({ 
   data, 
   type, 
-  symbol 
+  symbol,
+  timeframe 
 }: { 
   data: any[]; 
   type: 'candlestick' | 'line';
   symbol: string;
+  timeframe: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -145,11 +149,13 @@ function ChartCanvas({
     // Clear canvas
     ctx.clearRect(0, 0, rect.width, rect.height);
 
-    // Calculate price range
-    const prices = data.flatMap(d => [d.high, d.low]);
+    // Calculate price range with safety checks
+    const prices = data.flatMap(d => d && typeof d.high === 'number' && typeof d.low === 'number' ? [d.high, d.low] : []);
+    if (prices.length === 0) return; // No valid price data
+    
     const minPrice = Math.min(...prices);
     const maxPrice = Math.max(...prices);
-    const priceRange = maxPrice - minPrice;
+    const priceRange = maxPrice - minPrice || 1; // Prevent division by zero
 
     // Chart dimensions
     const padding = 40;
@@ -178,6 +184,43 @@ function ChartCanvas({
       ctx.stroke();
     }
 
+    // Draw date labels
+    ctx.textAlign = 'center';
+    const labelCount = Math.min(5, data.length);
+    if (labelCount > 0) {
+      for (let i = 0; i < labelCount; i++) {
+        const dataIndex = labelCount === 1 ? 0 : Math.floor((data.length - 1) * (i / (labelCount - 1)));
+        const safeIndex = Math.min(dataIndex, data.length - 1);
+        
+        if (data[safeIndex] && data[safeIndex].timestamp) {
+          const x = padding + (data.length > 1 ? (chartWidth / (data.length - 1)) * safeIndex : chartWidth / 2);
+          const date = new Date(data[safeIndex].timestamp);
+          
+          let dateLabel = '';
+          switch (timeframe) {
+            case '1D':
+              dateLabel = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+              break;
+            case '1W':
+              dateLabel = date.toLocaleDateString('en-US', { weekday: 'short' });
+              break;
+            case '1M':
+            case '3M':
+              dateLabel = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+              break;
+            case '6M':
+            case '1Y':
+              dateLabel = date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+              break;
+            default:
+              dateLabel = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          }
+          
+          ctx.fillText(dateLabel, x, rect.height - padding + 20);
+        }
+      }
+    }
+
     // Draw price labels
     ctx.fillStyle = 'hsl(215 20.2% 65.1%)'; // muted-foreground color
     ctx.font = '12px sans-serif';
@@ -195,7 +238,7 @@ function ChartCanvas({
       drawLineChart(ctx, data, padding, chartWidth, chartHeight, minPrice, priceRange);
     }
 
-  }, [data, type]);
+  }, [data, type, timeframe]);
 
   return (
     <canvas
@@ -218,6 +261,12 @@ function drawCandlesticks(
   const candleWidth = Math.max(2, chartWidth / data.length - 2);
   
   data.forEach((candle, index) => {
+    // Safety check for required properties
+    if (!candle || typeof candle.open !== 'number' || typeof candle.close !== 'number' || 
+        typeof candle.high !== 'number' || typeof candle.low !== 'number') {
+      return;
+    }
+    
     const x = padding + (chartWidth / data.length) * index + (chartWidth / data.length - candleWidth) / 2;
     
     const openY = padding + chartHeight - ((candle.open - minPrice) / priceRange) * chartHeight;
@@ -266,7 +315,12 @@ function drawLineChart(
   ctx.beginPath();
   
   data.forEach((point, index) => {
-    const x = padding + (chartWidth / (data.length - 1)) * index;
+    // Safety check for required properties
+    if (!point || typeof point.close !== 'number') {
+      return;
+    }
+    
+    const x = padding + (data.length > 1 ? (chartWidth / (data.length - 1)) * index : chartWidth / 2);
     const y = padding + chartHeight - ((point.close - minPrice) / priceRange) * chartHeight;
     
     if (index === 0) {

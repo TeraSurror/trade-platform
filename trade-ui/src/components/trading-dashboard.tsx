@@ -13,31 +13,46 @@ import { EventsPanel } from "./events-panel";
 export function TradingDashboard() {
   const {
     selectedSymbol,
+    watchlist,
     setWatchlist,
     setHistoricalData,
     setNews,
     setEvents,
+    timeframe,
   } = useAppStore();
 
   // Fetch watchlist data
   const { data: marketData } = useQuery({
     queryKey: ["market-overview"],
     queryFn: async () => {
-      const response = await AuthService.apiRequest('/api/market/overview');
-      if (!response.ok) throw new Error('Failed to fetch market data');
+      const response = await AuthService.apiRequest("/api/market/overview");
+      if (!response.ok) throw new Error("Failed to fetch market data");
       return response.json();
     },
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 
-  // Fetch historical data for selected symbol
+  // Fetch historical data for selected symbol with timeframe filtering
   const { data: historicalData } = useQuery({
-    queryKey: ["historical-data", selectedSymbol],
+    queryKey: ["historical-data", selectedSymbol, timeframe],
     queryFn: async () => {
+      const dateParams = getDateRangeForTimeframe(timeframe);
+      const params = new URLSearchParams();
+
+      if (dateParams.startDate) {
+        params.append("start_date", dateParams.startDate);
+      }
+      if (dateParams.endDate) {
+        params.append("end_date", dateParams.endDate);
+      }
+      if (dateParams.limit) {
+        params.append("limit", dateParams.limit.toString());
+      }
+
       const response = await AuthService.apiRequest(
-        `/api/stocks/${selectedSymbol}/historical?limit=100`
+        `/api/stocks/${selectedSymbol}/historical?${params.toString()}`
       );
-      if (!response.ok) throw new Error('Failed to fetch historical data');
+      if (!response.ok) throw new Error("Failed to fetch historical data");
       return response.json();
     },
     enabled: !!selectedSymbol,
@@ -73,7 +88,7 @@ export function TradingDashboard() {
       const response = await AuthService.apiRequest(
         `/api/news?symbol=${selectedSymbol}`
       );
-      if (!response.ok) throw new Error('Failed to fetch news data');
+      if (!response.ok) throw new Error("Failed to fetch news data");
       return response.json();
     },
     refetchInterval: 60000, // Refresh every minute
@@ -86,7 +101,7 @@ export function TradingDashboard() {
       const response = await AuthService.apiRequest(
         `/api/events?symbol=${selectedSymbol}`
       );
-      if (!response.ok) throw new Error('Failed to fetch events data');
+      if (!response.ok) throw new Error("Failed to fetch events data");
       return response.json();
     },
     refetchInterval: 300000, // Refresh every 5 minutes
@@ -122,22 +137,27 @@ export function TradingDashboard() {
     }
   }, [eventsData, setEvents]);
 
+  // Get current stock data from watchlist
+  const currentStock = watchlist.find((item) => item.symbol === selectedSymbol);
+  const stockName = getCompanyName(selectedSymbol);
+  const stockPrice = currentStock?.price || 0;
+
   return (
     <div className="h-screen bg-background p-4 overflow-hidden">
       {/* Top Bar */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-4">
-          <div className="px-3 py-1 bg-success/20 text-success rounded-full text-sm font-medium">
-            Streaming market quotes
+          <div className="flex items-center space-x-2">
+            <span className="text-lg font-semibold text-foreground">
+              {selectedSymbol}
+            </span>
+            <span className="text-sm text-muted-foreground">{stockName}</span>
           </div>
-          <div className="px-3 py-1 bg-primary/20 text-primary rounded-full text-sm font-medium">
-            Option analysis
+          <div className="text-xl font-bold text-foreground">
+            ${stockPrice.toFixed(2)}
           </div>
         </div>
         <div className="flex items-center space-x-4">
-          <button className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm font-medium hover:bg-secondary/80 transition-colors">
-            Settings
-          </button>
           <TradeButtons />
         </div>
       </div>
@@ -174,6 +194,14 @@ function getCompanyName(symbol: string): string {
     IBM: "International Business Machines",
     WMT: "Walmart Inc.",
     UL: "Unilever PLC",
+    ABI: "Anheuser-Busch InBev",
+    AMZN: "Amazon.com Inc.",
+    META: "Meta Platforms Inc.",
+    NVDA: "NVIDIA Corporation",
+    JPM: "JPMorgan Chase & Co.",
+    V: "Visa Inc.",
+    JNJ: "Johnson & Johnson",
+    PG: "Procter & Gamble Co.",
   };
   return names[symbol] || symbol;
 }
@@ -184,4 +212,68 @@ function calculateChange(current: number, previous: number): number {
 
 function calculateChangePercent(current: number, previous: number): number {
   return ((current - previous) / previous) * 100;
+}
+
+function getDateRangeForTimeframe(timeframe: string): {
+  startDate?: string;
+  endDate?: string;
+  limit?: number;
+} {
+  const now = new Date();
+  const endDate = now.toISOString().split("T")[0]; // Today in YYYY-MM-DD format
+
+  switch (timeframe) {
+    case "1D":
+      // For 1 day, get the last trading day data
+      return { limit: 1 };
+
+    case "1W":
+      // For 1 week, get last 7 days
+      const oneWeekAgo = new Date(now);
+      oneWeekAgo.setDate(now.getDate() - 7);
+      return {
+        startDate: oneWeekAgo.toISOString().split("T")[0],
+        endDate,
+      };
+
+    case "1M":
+      // For 1 month, get last 30 days
+      const oneMonthAgo = new Date(now);
+      oneMonthAgo.setDate(now.getDate() - 30);
+      return {
+        startDate: oneMonthAgo.toISOString().split("T")[0],
+        endDate,
+      };
+
+    case "3M":
+      // For 3 months, get last 90 days
+      const threeMonthsAgo = new Date(now);
+      threeMonthsAgo.setDate(now.getDate() - 90);
+      return {
+        startDate: threeMonthsAgo.toISOString().split("T")[0],
+        endDate,
+      };
+
+    case "6M":
+      // For 6 months, get last 180 days
+      const sixMonthsAgo = new Date(now);
+      sixMonthsAgo.setDate(now.getDate() - 180);
+      return {
+        startDate: sixMonthsAgo.toISOString().split("T")[0],
+        endDate,
+      };
+
+    case "1Y":
+      // For 1 year, get last 365 days
+      const oneYearAgo = new Date(now);
+      oneYearAgo.setDate(now.getDate() - 365);
+      return {
+        startDate: oneYearAgo.toISOString().split("T")[0],
+        endDate,
+      };
+
+    default:
+      // Default to 1 month
+      return { limit: 30 };
+  }
 }
