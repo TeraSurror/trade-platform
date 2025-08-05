@@ -47,6 +47,21 @@ export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   timestamp: Date;
+  isWebSearch?: boolean;
+  searchResultsCount?: number;
+  error?: string;
+}
+
+export interface WebSearchRequest {
+  query: string;
+}
+
+export interface WebSearchResponse {
+  query: string;
+  response: string;
+  search_results_count: number;
+  timestamp: string;
+  error?: string;
 }
 
 export interface MarketStatus {

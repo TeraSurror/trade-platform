@@ -2,10 +2,16 @@ from fastapi import FastAPI, HTTPException, Query, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional
 from datetime import timedelta
+from pydantic import BaseModel
+from dotenv import load_dotenv
 from data_service import HistoricalDataService
 from auth.auth import authenticate_user, create_access_token, get_current_user, get_password_hash, ACCESS_TOKEN_EXPIRE_MINUTES
 from auth.models import UserCreate, UserLogin, Token, User
 from auth.database import db_manager
+from langgraph_service import get_web_service
+
+# Load environment variables from .env file
+load_dotenv(override=True)
 
 app = FastAPI(title="Trade Backend", version="1.0.0")
 
@@ -20,6 +26,17 @@ app.add_middleware(
 
 # Initialize data service
 data_service = HistoricalDataService()
+
+# Pydantic models for web search
+class WebSearchRequest(BaseModel):
+    query: str
+    
+class WebSearchResponse(BaseModel):
+    query: str
+    response: str
+    search_results_count: int
+    timestamp: str
+    error: Optional[str] = None
 
 @app.get("/health")
 async def health_check():
@@ -81,6 +98,79 @@ async def login(user: UserLogin):
 async def get_current_user_info(current_user: User = Depends(get_current_user)):
     """Get current user information"""
     return current_user
+
+# Web search endpoints using LangGraph
+@app.post("/api/web-search", response_model=WebSearchResponse)
+async def web_search(
+    request: WebSearchRequest,
+    current_user: User = Depends(get_current_user)
+):
+    """Search the web and get AI-powered responses using LangGraph"""
+    try:
+        web_service = get_web_service()
+        result = await web_service.search_and_respond(request.query)
+        return WebSearchResponse(**result)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Configuration error: {str(e)}"
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Web search failed: {str(e)}"
+        )
+
+@app.get("/api/web-search")
+async def web_search_get(
+    q: str = Query(..., description="Search query"),
+    current_user: User = Depends(get_current_user)
+):
+    """Search the web using GET method for convenience"""
+    try:
+        web_service = get_web_service()
+        result = await web_service.search_and_respond(q)
+        return result
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Configuration error: {str(e)}"
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Web search failed: {str(e)}"
+        )
+
+@app.post("/api/market-research")
+async def market_research(
+    request: WebSearchRequest,
+    current_user: User = Depends(get_current_user)
+):
+    """Specialized endpoint for market and financial research"""
+    try:
+        # Enhance the query for financial context
+        enhanced_query = f"financial market analysis: {request.query} stock market investment trading"
+        
+        web_service = get_web_service()
+        result = await web_service.search_and_respond(enhanced_query)
+        
+        # Add market research context to the response
+        result["research_type"] = "market_analysis"
+        result["original_query"] = request.query
+        result["enhanced_query"] = enhanced_query
+        
+        return result
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Configuration error: {str(e)}"
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Market research failed: {str(e)}"
+        )
 
 @app.get("/api/symbols")
 async def get_symbols(current_user: User = Depends(get_current_user)):
