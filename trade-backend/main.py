@@ -9,6 +9,17 @@ from auth.auth import authenticate_user, create_access_token, get_current_user, 
 from auth.models import UserCreate, UserLogin, Token, User
 from auth.database import db_manager
 from langgraph_service import get_web_service
+import random
+import math
+from datetime import datetime, timedelta
+from risk_demo_data import (
+    generate_mock_portfolio_data, 
+    generate_risk_metrics, 
+    generate_risk_breaches,
+    generate_stress_test_scenarios,
+    calculate_stress_test_impact,
+    generate_risk_limits
+)
 
 # Load environment variables from .env file
 load_dotenv(override=True)
@@ -59,6 +70,51 @@ class PortfolioHolding(BaseModel):
     total_cost: float
     unrealized_gain_loss: float
     unrealized_gain_loss_percent: float
+
+# Risk Management Models
+class RiskMetrics(BaseModel):
+    var_1d: float
+    var_5d: float
+    var_10d: float
+    current_pnl: float
+    daily_pnl: float
+    total_exposure: float
+    max_drawdown: float
+    sharpe_ratio: float
+    beta: float
+    volatility: float
+    last_updated: str
+
+class RiskBreach(BaseModel):
+    id: str
+    type: str
+    severity: str
+    symbol: Optional[str] = None
+    threshold: float
+    actual_value: float
+    message: str
+    timestamp: str
+    resolved: bool
+    resolved_at: Optional[str] = None
+
+class StressTestScenario(BaseModel):
+    id: str
+    name: str
+    description: str
+    market_shock: float
+    volatility_multiplier: float
+    correlation_adjustment: float
+
+class StressTestResult(BaseModel):
+    scenario_id: str
+    scenario_name: str
+    portfolio_value_before: float
+    portfolio_value_after: float
+    pnl_impact: float
+    pnl_impact_percent: float
+    var_impact: float
+    holdings_impact: list
+    timestamp: str
 
 @app.get("/health")
 async def health_check():
@@ -563,6 +619,97 @@ async def get_transactions(
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch transactions: {str(e)}")
+
+
+# Risk Management Endpoints
+
+@app.get("/api/risk/metrics")
+async def get_risk_metrics(current_user: User = Depends(get_current_user)):
+    """Get current risk metrics for the user's portfolio"""
+    try:
+        # Get portfolio value
+        portfolio_response = await get_portfolio(current_user)
+        portfolio_value = portfolio_response["summary"]["total_value"]
+        
+        if portfolio_value == 0:
+            portfolio_value = 100000  # Default for demo purposes
+        
+        metrics = generate_risk_metrics(portfolio_value)
+        return {"metrics": metrics}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to calculate risk metrics: {str(e)}")
+
+@app.get("/api/risk/breaches")
+async def get_risk_breaches(current_user: User = Depends(get_current_user)):
+    """Get risk breaches and violations"""
+    try:
+        breaches = generate_risk_breaches()
+        return {"breaches": breaches, "count": len(breaches)}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch risk breaches: {str(e)}")
+
+@app.get("/api/risk/stress-test/scenarios")
+async def get_stress_test_scenarios(current_user: User = Depends(get_current_user)):
+    """Get available stress test scenarios"""
+    scenarios = generate_stress_test_scenarios()
+    return {"scenarios": scenarios, "count": len(scenarios)}
+
+@app.post("/api/risk/stress-test/run/{scenario_id}")
+async def run_stress_test(
+    scenario_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Run stress test for a specific scenario"""
+    try:
+        # Get scenarios
+        scenarios = generate_stress_test_scenarios()
+        scenario = next((s for s in scenarios if s["id"] == scenario_id), None)
+        
+        if not scenario:
+            raise HTTPException(status_code=404, detail="Scenario not found")
+        
+        # Get current portfolio or use mock data
+        try:
+            portfolio_response = await get_portfolio(current_user)
+            portfolio_data = {
+                "holdings": portfolio_response["holdings"],
+                "total_value": portfolio_response["summary"]["total_value"]
+            }
+        except:
+            # Use mock portfolio data if no real portfolio exists
+            portfolio_data = generate_mock_portfolio_data()
+        
+        # Calculate stress test impact
+        result = calculate_stress_test_impact(portfolio_data, scenario)
+        return {"result": result}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Stress test failed: {str(e)}")
+
+@app.get("/api/risk/limits")
+async def get_risk_limits(current_user: User = Depends(get_current_user)):
+    """Get risk limits and current utilization"""
+    try:
+        # Get current portfolio or use mock data
+        try:
+            portfolio_response = await get_portfolio(current_user)
+            portfolio_data = {
+                "holdings": portfolio_response["holdings"],
+                "total_value": portfolio_response["summary"]["total_value"]
+            }
+        except:
+            # Use mock portfolio data if no real portfolio exists
+            portfolio_data = generate_mock_portfolio_data()
+        
+        limits = generate_risk_limits(portfolio_data)
+        return {"limits": limits, "count": len(limits)}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch risk limits: {str(e)}")
 
 
 if __name__ == "__main__":

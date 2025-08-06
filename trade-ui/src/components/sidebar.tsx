@@ -7,6 +7,7 @@ import {
   MessageSquare, 
   PieChart,
   BarChart3,
+  Shield,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -20,6 +21,7 @@ const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
   { name: 'Trading', href: '/trading', icon: BarChart3 },
   { name: 'Portfolio', href: '/portfolio', icon: PieChart },
+  { name: 'Risk Management', href: '/risk', icon: Shield },
   { name: 'AI Assistant', href: '/assistant', icon: MessageSquare },
 
   // { name: 'Markets', href: '/markets', icon: TrendingUp },

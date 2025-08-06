@@ -44,6 +44,12 @@ A comprehensive trading platform with authentication and real-time market data i
    - Stock splits and other corporate actions
    - Calendar integration
 
+6. **Risk Management System**
+   - **Live Risk Dashboard**: Real-time VaR, P&L, and exposure metrics
+   - **Audit Logging**: Timestamped risk-related actions for compliance
+   - **Stress Testing**: Portfolio analysis under various market scenarios
+   - **Risk Limits**: Automated monitoring and breach detection
+
 ### 🔧 Technical Implementation
 
 #### Frontend (Next.js + TypeScript)
@@ -72,6 +78,19 @@ GET /api/market/overview               # Market overview
 GET /api/stocks/{symbol}/historical    # Historical data
 GET /api/news?symbol={SYMBOL}          # Market news
 GET /api/events?symbol={SYMBOL}        # Corporate events
+
+# Trading
+POST /api/trade/buy                    # Execute buy order
+POST /api/trade/sell                   # Execute sell order
+GET  /api/portfolio                    # Get user portfolio
+GET  /api/transactions                 # Get transaction history
+
+# Risk Management
+GET  /api/risk/metrics                 # Real-time risk metrics (VaR, P&L, etc.)
+GET  /api/risk/breaches                # Risk breaches and violations
+GET  /api/risk/limits                  # Risk limits and utilization
+GET  /api/risk/stress-test/scenarios   # Available stress test scenarios
+POST /api/risk/stress-test/run/{id}    # Execute stress test
 ```
 
 ### 🚀 Usage
@@ -106,6 +125,39 @@ The dashboard maintains the existing application theme:
 - Matching button styles and interactions
 - Seamless integration with existing navigation
 - Professional trading platform aesthetics
+
+### 🛡️ Risk Management Features
+
+#### Live Risk Dashboard
+- **Real-time VaR Calculation**: 1-day, 5-day, and 10-day Value at Risk metrics
+- **P&L Monitoring**: Current and daily profit/loss tracking
+- **Exposure Metrics**: Total portfolio exposure and concentration analysis
+- **Risk Ratios**: Sharpe ratio, Beta, and volatility measurements
+- **Breach Alerts**: Real-time notifications for risk limit violations
+- **Risk Limits**: Automated monitoring of position sizes, VaR limits, and sector concentration
+
+#### Audit Logging
+- **Compliance Tracking**: All risk-related actions timestamped and stored
+- **Breach History**: Complete audit trail of risk violations and resolutions
+- **User Actions**: Track manual overrides and limit adjustments
+- **Export Functionality**: CSV export for regulatory reporting
+- **Advanced Filtering**: Search by severity, event type, symbol, or user
+- **Detailed Metadata**: Additional context for each audit entry
+
+#### Stress Testing
+- **Pre-defined Scenarios**: Market crash, sector selloffs, interest rate shocks
+- **Custom Scenarios**: Configurable market shocks and volatility adjustments
+- **Portfolio Impact Analysis**: Detailed breakdown by holding and overall portfolio
+- **Historical Results**: Track stress test performance over time
+- **Risk Analytics**: Scenario comparison and vulnerability analysis
+- **VaR Impact**: Stress test effects on Value at Risk calculations
+
+#### Risk Metrics & Calculations
+- **Value at Risk (VaR)**: Historical simulation method with 95% confidence
+- **Maximum Drawdown**: Peak-to-trough portfolio decline tracking
+- **Concentration Risk**: Position and sector exposure monitoring
+- **Correlation Analysis**: Portfolio diversification assessment
+- **Volatility Tracking**: Real-time and historical volatility measurements
 
 ## Getting Started
 

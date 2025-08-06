@@ -158,3 +158,69 @@ export interface AuthResponse {
   access_token: string;
   token_type: string;
 }
+
+// Risk Management Types
+export interface RiskMetrics {
+  var_1d: number;
+  var_5d: number;
+  var_10d: number;
+  current_pnl: number;
+  daily_pnl: number;
+  total_exposure: number;
+  max_drawdown: number;
+  sharpe_ratio: number;
+  beta: number;
+  volatility: number;
+  last_updated: string;
+}
+
+export interface RiskBreach {
+  id: string;
+  type: "var_limit" | "position_limit" | "concentration" | "drawdown";
+  severity: "low" | "medium" | "high" | "critical";
+  symbol?: string;
+  threshold: number;
+  actual_value: number;
+  message: string;
+  timestamp: string;
+  resolved: boolean;
+  resolved_at?: string;
+}
+
+export interface StressTestScenario {
+  id: string;
+  name: string;
+  description: string;
+  market_shock: number; // percentage change
+  volatility_multiplier: number;
+  correlation_adjustment: number;
+}
+
+export interface StressTestResult {
+  scenario_id: string;
+  scenario_name: string;
+  portfolio_value_before: number;
+  portfolio_value_after: number;
+  pnl_impact: number;
+  pnl_impact_percent: number;
+  var_impact: number;
+  holdings_impact: {
+    symbol: string;
+    value_before: number;
+    value_after: number;
+    impact: number;
+    impact_percent: number;
+  }[];
+  timestamp: string;
+}
+
+export interface RiskLimit {
+  id: string;
+  type: "var" | "position_size" | "concentration" | "sector_exposure";
+  symbol?: string;
+  sector?: string;
+  limit_value: number;
+  current_value: number;
+  utilization_percent: number;
+  status: "ok" | "warning" | "breach";
+}
