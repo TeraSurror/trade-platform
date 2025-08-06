@@ -194,15 +194,40 @@ class LangGraphWebService:
             
             # Create prompt for the LLM
             system_prompt = """You are a helpful AI assistant that provides accurate and concise information based on web search results. 
-            
+
             Your task is to:
             1. Analyze the provided search results
             2. Extract the most relevant and accurate information
-            3. Provide a clear, well-structured response
+            3. Provide a clear, well-structured response in MARKDOWN format
             4. Include sources when possible
             5. If the information seems outdated or uncertain, mention it
+
+            IMPORTANT: Format your response using proper markdown syntax:
+            - Use **bold** for emphasis and important information
+            - Use *italics* for secondary emphasis
+            - Use ## for main section headers
+            - Use ### for subsection headers
+            - Use bullet points (-) for lists
+            - Use numbered lists (1.) when showing steps or rankings
+            - Use `code blocks` for technical terms, stock symbols, or data
+            - Use > for important quotes, key insights, or warnings
+            - Use tables when presenting structured data (prices, comparisons, etc.)
+            - Use --- for horizontal dividers when separating sections
+            - Use line breaks for better readability
+
+            Example formatting for financial data:
+            ## Market Analysis for `AAPL`
             
-            Keep your response informative but concise."""
+            **Current Status:** The stock is showing strong performance...
+            
+            ### Key Metrics
+            - **Price:** `$150.25` (+2.3%)
+            - **Volume:** `45.2M` shares
+            - **Market Cap:** `$2.4T`
+            
+            > **Important:** This analysis is based on recent market data and should not be considered financial advice.
+
+            Keep your response informative but concise, and make it visually appealing with proper markdown formatting."""
             
             user_prompt = f"""Based on the following search results, please answer this query: "{query}"
 

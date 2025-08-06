@@ -5,6 +5,7 @@ import { Send, Bot, User, Search, TrendingUp, Globe, AlertCircle } from 'lucide-
 import { useAppStore } from '@/lib/store';
 import { ChatMessage } from '@/types';
 import { WebSearchService } from '@/lib/web-search';
+import { MarkdownMessage } from './markdown-message';
 
 interface ChatBotProps {
   standalone?: boolean;
@@ -214,7 +215,11 @@ export function ChatBot({ standalone = false }: ChatBotProps) {
                   <User className="w-4 h-4 mt-0.5 flex-shrink-0" />
                 )}
                 <div className="flex-1">
-                  <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                  {message.role === 'assistant' ? (
+                    <MarkdownMessage content={message.content} />
+                  ) : (
+                    <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                  )}
                   <div className="flex items-center justify-between mt-1">
                     <p className="text-xs opacity-70">
                       {message.timestamp.toLocaleTimeString()}
