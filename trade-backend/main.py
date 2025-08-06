@@ -38,6 +38,28 @@ class WebSearchResponse(BaseModel):
     timestamp: str
     error: Optional[str] = None
 
+# Pydantic models for trading
+class TradeRequest(BaseModel):
+    symbol: str
+    quantity: int
+    order_type: str = "market"  # market or limit
+    price: Optional[float] = None
+
+class TradeResponse(BaseModel):
+    success: bool
+    message: str
+    transaction_id: Optional[int] = None
+    
+class PortfolioHolding(BaseModel):
+    symbol: str
+    quantity: int
+    average_price: float
+    current_price: float
+    total_value: float
+    total_cost: float
+    unrealized_gain_loss: float
+    unrealized_gain_loss_percent: float
+
 @app.get("/health")
 async def health_check():
     return {"status": "healthy", "message": "Trade backend is running"}
@@ -357,6 +379,191 @@ async def get_events(
         return {"events": filtered_events, "symbol": symbol.upper(), "count": len(filtered_events)}
     
     return {"events": events_data, "count": len(events_data)}
+
+
+@app.post("/api/trade/buy", response_model=TradeResponse)
+async def buy_stock(
+    trade_request: TradeRequest,
+    current_user: User = Depends(get_current_user)
+):
+    """Buy stocks"""
+    try:
+        # Get current price
+        price_data = data_service.get_latest_price(trade_request.symbol)
+        if "error" in price_data:
+            raise HTTPException(status_code=404, detail=f"Symbol {trade_request.symbol} not found")
+        
+        # Use market price or limit price
+        execution_price = price_data["close"] if trade_request.order_type == "market" else trade_request.price
+        if execution_price is None:
+            raise HTTPException(status_code=400, detail="Price required for limit orders")
+        
+        # Create transaction
+        transaction = db_manager.create_transaction(
+            user_id=current_user.id,
+            symbol=trade_request.symbol.upper(),
+            transaction_type="buy",
+            quantity=trade_request.quantity,
+            price=execution_price
+        )
+        
+        if not transaction:
+            raise HTTPException(status_code=500, detail="Failed to create transaction")
+        
+        # Update portfolio
+        success = db_manager.update_portfolio_holding(
+            user_id=current_user.id,
+            symbol=trade_request.symbol.upper(),
+            quantity_change=trade_request.quantity,
+            price=execution_price,
+            transaction_type="buy"
+        )
+        
+        if not success:
+            raise HTTPException(status_code=500, detail="Failed to update portfolio")
+        
+        return TradeResponse(
+            success=True,
+            message=f"Successfully bought {trade_request.quantity} shares of {trade_request.symbol.upper()} at ${execution_price:.2f}",
+            transaction_id=transaction["id"]
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Trade execution failed: {str(e)}")
+
+
+@app.post("/api/trade/sell", response_model=TradeResponse)
+async def sell_stock(
+    trade_request: TradeRequest,
+    current_user: User = Depends(get_current_user)
+):
+    """Sell stocks"""
+    try:
+        # Check if user has enough shares
+        portfolio = db_manager.get_user_portfolio(current_user.id)
+        holding = next((h for h in portfolio if h["symbol"] == trade_request.symbol.upper()), None)
+        
+        if not holding or holding["quantity"] < trade_request.quantity:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Insufficient shares. You have {holding['quantity'] if holding else 0} shares of {trade_request.symbol.upper()}"
+            )
+        
+        # Get current price
+        price_data = data_service.get_latest_price(trade_request.symbol)
+        if "error" in price_data:
+            raise HTTPException(status_code=404, detail=f"Symbol {trade_request.symbol} not found")
+        
+        # Use market price or limit price
+        execution_price = price_data["close"] if trade_request.order_type == "market" else trade_request.price
+        if execution_price is None:
+            raise HTTPException(status_code=400, detail="Price required for limit orders")
+        
+        # Create transaction
+        transaction = db_manager.create_transaction(
+            user_id=current_user.id,
+            symbol=trade_request.symbol.upper(),
+            transaction_type="sell",
+            quantity=trade_request.quantity,
+            price=execution_price
+        )
+        
+        if not transaction:
+            raise HTTPException(status_code=500, detail="Failed to create transaction")
+        
+        # Update portfolio
+        success = db_manager.update_portfolio_holding(
+            user_id=current_user.id,
+            symbol=trade_request.symbol.upper(),
+            quantity_change=trade_request.quantity,
+            price=execution_price,
+            transaction_type="sell"
+        )
+        
+        if not success:
+            raise HTTPException(status_code=500, detail="Failed to update portfolio")
+        
+        return TradeResponse(
+            success=True,
+            message=f"Successfully sold {trade_request.quantity} shares of {trade_request.symbol.upper()} at ${execution_price:.2f}",
+            transaction_id=transaction["id"]
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Trade execution failed: {str(e)}")
+
+
+@app.get("/api/portfolio")
+async def get_portfolio(current_user: User = Depends(get_current_user)):
+    """Get user's portfolio with current market values"""
+    try:
+        holdings = db_manager.get_user_portfolio(current_user.id)
+        portfolio_data = []
+        total_value = 0
+        total_cost = 0
+        
+        for holding in holdings:
+            # Get current price
+            price_data = data_service.get_latest_price(holding["symbol"])
+            if "error" not in price_data:
+                current_price = price_data["close"]
+                total_value_holding = holding["quantity"] * current_price
+                total_cost_holding = holding["quantity"] * holding["average_price"]
+                unrealized_gain_loss = total_value_holding - total_cost_holding
+                unrealized_gain_loss_percent = (unrealized_gain_loss / total_cost_holding) * 100 if total_cost_holding > 0 else 0
+                
+                portfolio_data.append({
+                    "symbol": holding["symbol"],
+                    "quantity": holding["quantity"],
+                    "average_price": holding["average_price"],
+                    "current_price": current_price,
+                    "total_value": total_value_holding,
+                    "total_cost": total_cost_holding,
+                    "unrealized_gain_loss": unrealized_gain_loss,
+                    "unrealized_gain_loss_percent": unrealized_gain_loss_percent,
+                    "last_updated": price_data["timestamp"]
+                })
+                
+                total_value += total_value_holding
+                total_cost += total_cost_holding
+        
+        total_unrealized_gain_loss = total_value - total_cost
+        total_unrealized_gain_loss_percent = (total_unrealized_gain_loss / total_cost) * 100 if total_cost > 0 else 0
+        
+        return {
+            "holdings": portfolio_data,
+            "summary": {
+                "total_value": total_value,
+                "total_cost": total_cost,
+                "total_unrealized_gain_loss": total_unrealized_gain_loss,
+                "total_unrealized_gain_loss_percent": total_unrealized_gain_loss_percent,
+                "holdings_count": len(portfolio_data)
+            }
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch portfolio: {str(e)}")
+
+
+@app.get("/api/transactions")
+async def get_transactions(
+    current_user: User = Depends(get_current_user),
+    limit: int = Query(50, description="Number of transactions to return")
+):
+    """Get user's transaction history"""
+    try:
+        transactions = db_manager.get_user_transactions(current_user.id, limit)
+        return {
+            "transactions": transactions,
+            "count": len(transactions)
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch transactions: {str(e)}")
+
 
 if __name__ == "__main__":
     import uvicorn

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Fragment } from "react";
 import { useAppStore } from "@/lib/store";
-import { TradeOrder } from "@/types";
+import { TradeOrder, TradeRequest } from "@/types";
+import { TradingService } from "@/lib/trading";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export function TradeButtons() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -56,26 +57,63 @@ function TradeModal({
   const [orderType, setOrderType] = useState<"market" | "limit">("market");
   const [quantity, setQuantity] = useState("");
   const [price, setPrice] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  
+  const queryClient = useQueryClient();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const tradeMutation = useMutation({
+    mutationFn: async (tradeRequest: TradeRequest) => {
+      if (tradeType === "buy") {
+        return TradingService.buyStock(tradeRequest);
+      } else {
+        return TradingService.sellStock(tradeRequest);
+      }
+    },
+    onSuccess: (data) => {
+      setSuccess(data.message);
+      setError(null);
+      // Invalidate and refetch portfolio data
+      queryClient.invalidateQueries({ queryKey: ["portfolio"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["market-overview"] });
+      
+      // Close modal after a short delay to show success message
+      setTimeout(() => {
+        onClose();
+        resetForm();
+      }, 2000);
+    },
+    onError: (error: Error) => {
+      setError(error.message);
+      setSuccess(null);
+    },
+  });
 
-    const order: TradeOrder = {
-      symbol,
-      type: tradeType,
-      quantity: parseInt(quantity),
-      price: orderType === "limit" ? parseFloat(price) : undefined,
-      orderType,
-    };
-
-    console.log("Submitting order:", order);
-    // Here you would typically send the order to your backend
-
-    onClose();
-    // Reset form
+  const resetForm = () => {
     setQuantity("");
     setPrice("");
     setOrderType("market");
+    setError(null);
+    setSuccess(null);
+    setIsSubmitting(false);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+    setIsSubmitting(true);
+
+    const tradeRequest: TradeRequest = {
+      symbol,
+      quantity: parseInt(quantity),
+      order_type: orderType,
+      price: orderType === "limit" ? parseFloat(price) : undefined,
+    };
+
+    tradeMutation.mutate(tradeRequest);
   };
 
   return (
@@ -210,24 +248,52 @@ function TradeModal({
                 </div>
               </div>
 
+              {/* Error/Success Messages */}
+              {error && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                  <p className="text-sm text-red-800">{error}</p>
+                </div>
+              )}
+              
+              {success && (
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                  <p className="text-sm text-green-800">{success}</p>
+                </div>
+              )}
+
               {/* Action Buttons */}
               <div className="flex space-x-3 pt-4">
                 <button
                   type="button"
-                  onClick={onClose}
-                  className="flex-1 px-4 py-2 text-sm font-medium text-foreground bg-card border border-border rounded-lg hover:bg-accent/50 focus:ring-2 focus:ring-primary transition-colors"
+                  onClick={() => {
+                    onClose();
+                    resetForm();
+                  }}
+                  disabled={tradeMutation.isPending}
+                  className="flex-1 px-4 py-2 text-sm font-medium text-foreground bg-card border border-border rounded-lg hover:bg-accent/50 focus:ring-2 focus:ring-primary transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className={`flex-1 px-4 py-2 text-sm font-medium text-white rounded-lg focus:ring-2 focus:ring-offset-2 transition-colors ${
+                  disabled={tradeMutation.isPending || !quantity || (orderType === "limit" && !price)}
+                  className={`flex-1 px-4 py-2 text-sm font-medium text-white rounded-lg focus:ring-2 focus:ring-offset-2 transition-colors disabled:opacity-50 ${
                     tradeType === "buy"
                       ? "bg-success hover:bg-success/90 focus:ring-success"
                       : "bg-danger hover:bg-danger/90 focus:ring-danger"
                   }`}
                 >
-                  Place {tradeType === "buy" ? "Buy" : "Sell"} Order
+                  {tradeMutation.isPending ? (
+                    <span className="flex items-center justify-center">
+                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Processing...
+                    </span>
+                  ) : (
+                    `Place ${tradeType === "buy" ? "Buy" : "Sell"} Order`
+                  )}
                 </button>
               </div>
             </form>

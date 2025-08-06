@@ -9,17 +9,17 @@ export interface Stock {
 }
 
 export interface PortfolioHolding {
-  id: string;
+  id?: string;
   symbol: string;
-  name: string;
+  name?: string;
   quantity: number;
-  averagePrice: number;
-  currentPrice: number;
-  totalValue: number;
-  dayChange: number;
-  dayChangePercent: number;
-  totalGainLoss: number;
-  totalGainLossPercent: number;
+  average_price: number;
+  current_price: number;
+  total_value: number;
+  total_cost: number;
+  unrealized_gain_loss: number;
+  unrealized_gain_loss_percent: number;
+  last_updated?: string;
   sector?: string;
 }
 
@@ -94,6 +94,37 @@ export interface TradeOrder {
   quantity: number;
   price?: number;
   orderType: "market" | "limit";
+}
+
+export interface TradeRequest {
+  symbol: string;
+  quantity: number;
+  order_type: "market" | "limit";
+  price?: number;
+}
+
+export interface TradeResponse {
+  success: boolean;
+  message: string;
+  transaction_id?: number;
+}
+
+export interface Transaction {
+  id: number;
+  symbol: string;
+  transaction_type: "buy" | "sell";
+  quantity: number;
+  price: number;
+  total_amount: number;
+  created_at: string;
+}
+
+export interface PortfolioSummary {
+  total_value: number;
+  total_cost: number;
+  total_unrealized_gain_loss: number;
+  total_unrealized_gain_loss_percent: number;
+  holdings_count: number;
 }
 
 export interface Event {
