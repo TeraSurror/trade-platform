@@ -49,6 +49,26 @@ class WebSearchResponse(BaseModel):
     timestamp: str
     error: Optional[str] = None
 
+# Pydantic models for stock analysis
+class StockAnalysisRequest(BaseModel):
+    symbol: str
+    include_news: bool = True
+    include_events: bool = True
+    analysis_type: str = "comprehensive"  # comprehensive, technical, fundamental
+
+class StockAnalysisResponse(BaseModel):
+    symbol: str
+    analysis: str
+    recommendation: str  # buy, sell, hold
+    confidence_score: float  # 0-1
+    key_insights: list[str]
+    risk_factors: list[str]
+    price_target: Optional[float] = None
+    news_sentiment: str  # positive, negative, neutral
+    events_impact: str  # positive, negative, neutral
+    timestamp: str
+    error: Optional[str] = None
+
 # Pydantic models for trading
 class TradeRequest(BaseModel):
     symbol: str
@@ -248,6 +268,105 @@ async def market_research(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Market research failed: {str(e)}"
+        )
+
+@app.post("/api/stocks/{symbol}/analyze", response_model=StockAnalysisResponse)
+async def analyze_stock(
+    symbol: str,
+    request: StockAnalysisRequest,
+    current_user: User = Depends(get_current_user)
+):
+    """Analyze a stock using news, events, and market data with LLM insights"""
+    try:
+        # Validate symbol
+        if symbol.upper() != request.symbol.upper():
+            raise HTTPException(status_code=400, detail="Symbol mismatch")
+        
+        symbol = symbol.upper()
+        
+        # Get current stock data
+        stock_data = data_service.get_latest_price(symbol)
+        if "error" in stock_data:
+            raise HTTPException(status_code=404, detail=f"Stock {symbol} not found")
+        
+        # Get historical data for trend analysis
+        historical_data = data_service.get_historical_data(symbol, limit=30)
+        
+        # Get news data if requested
+        news_data = []
+        if request.include_news:
+            news_response = await get_news(current_user, symbol)
+            news_data = news_response.get("news", [])
+        
+        # Get events data if requested
+        events_data = []
+        if request.include_events:
+            events_response = await get_events(current_user, symbol)
+            events_data = events_response.get("events", [])
+        
+        # Prepare comprehensive analysis query
+        analysis_query = f"""
+        Analyze {symbol} stock for investment decision. Provide comprehensive analysis including:
+        
+        CURRENT DATA:
+        - Current Price: ${stock_data['close']:.2f}
+        - Volume: {stock_data.get('volume', 'N/A')}
+        - Recent Price Trend: {_analyze_price_trend(historical_data)}
+        
+        NEWS ANALYSIS:
+        {_format_news_for_analysis(news_data)}
+        
+        UPCOMING EVENTS:
+        {_format_events_for_analysis(events_data)}
+        
+        Please provide:
+        1. Overall investment recommendation (BUY/SELL/HOLD)
+        2. Confidence score (0-100%)
+        3. Key insights (3-5 bullet points)
+        4. Risk factors (2-4 bullet points)
+        5. Price target estimate
+        6. News sentiment impact
+        7. Events impact assessment
+        
+        Focus on actionable insights for trading decisions.
+        """
+        
+        # Get LLM analysis
+        web_service = get_web_service()
+        llm_result = await web_service.search_and_respond(analysis_query)
+        
+        # Parse LLM response to extract structured data
+        parsed_analysis = _parse_llm_analysis(llm_result["response"], symbol, stock_data["close"])
+        
+        return StockAnalysisResponse(
+            symbol=symbol,
+            analysis=parsed_analysis["analysis"],
+            recommendation=parsed_analysis["recommendation"],
+            confidence_score=parsed_analysis["confidence_score"],
+            key_insights=parsed_analysis["key_insights"],
+            risk_factors=parsed_analysis["risk_factors"],
+            price_target=parsed_analysis["price_target"],
+            news_sentiment=parsed_analysis["news_sentiment"],
+            events_impact=parsed_analysis["events_impact"],
+            timestamp=datetime.now().isoformat(),
+            error=None
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        return StockAnalysisResponse(
+            symbol=symbol,
+            analysis=f"Analysis failed: {str(e)}",
+            recommendation="hold",
+            confidence_score=0.0,
+            key_insights=["Analysis unavailable due to technical error"],
+            risk_factors=["Unable to assess risks"],
+            price_target=None,
+            news_sentiment="neutral",
+            events_impact="neutral",
+            timestamp=datetime.now().isoformat(),
+            error=str(e)
         )
 
 @app.get("/api/symbols")
@@ -710,6 +829,167 @@ async def get_risk_limits(current_user: User = Depends(get_current_user)):
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch risk limits: {str(e)}")
+
+
+# Helper functions for stock analysis
+def _analyze_price_trend(historical_data):
+    """Analyze recent price trend from historical data"""
+    if not historical_data or "data" not in historical_data:
+        return "No trend data available"
+    
+    data = historical_data["data"]
+    if len(data) < 2:
+        return "Insufficient data for trend analysis"
+    
+    # Get recent prices (last 5 days)
+    recent_prices = [float(d["close"]) for d in data[-5:]]
+    
+    if len(recent_prices) < 2:
+        return "Insufficient recent data"
+    
+    # Calculate trend
+    start_price = recent_prices[0]
+    end_price = recent_prices[-1]
+    change_percent = ((end_price - start_price) / start_price) * 100
+    
+    if change_percent > 2:
+        return f"Strong upward trend (+{change_percent:.1f}%)"
+    elif change_percent > 0.5:
+        return f"Moderate upward trend (+{change_percent:.1f}%)"
+    elif change_percent < -2:
+        return f"Strong downward trend ({change_percent:.1f}%)"
+    elif change_percent < -0.5:
+        return f"Moderate downward trend ({change_percent:.1f}%)"
+    else:
+        return f"Sideways movement ({change_percent:.1f}%)"
+
+def _format_news_for_analysis(news_data):
+    """Format news data for LLM analysis"""
+    if not news_data:
+        return "No recent news available"
+    
+    formatted_news = []
+    for news in news_data[:5]:  # Limit to 5 most recent
+        sentiment_indicator = {
+            "positive": "📈 POSITIVE",
+            "negative": "📉 NEGATIVE",
+            "neutral": "➡️ NEUTRAL"
+        }.get(news.get("sentiment", "neutral"), "➡️ NEUTRAL")
+        
+        formatted_news.append(f"""
+        {sentiment_indicator}: {news['title']}
+        Summary: {news['summary']}
+        Source: {news['source']}
+        """)
+    
+    return "\n".join(formatted_news)
+
+def _format_events_for_analysis(events_data):
+    """Format events data for LLM analysis"""
+    if not events_data:
+        return "No upcoming events"
+    
+    formatted_events = []
+    for event in events_data[:3]:  # Limit to 3 most relevant
+        event_icon = {
+            "earnings": "📊",
+            "dividend": "💰",
+            "split": "✂️"
+        }.get(event.get("type", "other"), "📅")
+        
+        formatted_events.append(f"""
+        {event_icon} {event['type'].upper()}: {event['title']}
+        Date: {event['date']}
+        Description: {event.get('description', 'No description')}
+        """)
+    
+    return "\n".join(formatted_events)
+
+def _parse_llm_analysis(llm_response, symbol, current_price):
+    """Parse LLM response to extract structured analysis data"""
+    import re
+    
+    # Default values
+    analysis = {
+        "analysis": llm_response,
+        "recommendation": "hold",
+        "confidence_score": 0.5,
+        "key_insights": [],
+        "risk_factors": [],
+        "price_target": None,
+        "news_sentiment": "neutral",
+        "events_impact": "neutral"
+    }
+    
+    try:
+        # Extract recommendation
+        if re.search(r'\b(BUY|buy)\b', llm_response, re.IGNORECASE):
+            analysis["recommendation"] = "buy"
+        elif re.search(r'\b(SELL|sell)\b', llm_response, re.IGNORECASE):
+            analysis["recommendation"] = "sell"
+        else:
+            analysis["recommendation"] = "hold"
+        
+        # Extract confidence score
+        confidence_match = re.search(r'confidence[:\s]*(\d+)%?', llm_response, re.IGNORECASE)
+        if confidence_match:
+            confidence = float(confidence_match.group(1))
+            analysis["confidence_score"] = min(confidence / 100, 1.0)
+        
+        # Extract price target
+        price_patterns = [
+            r'price target[:\s]*\$?(\d+\.?\d*)',
+            r'target price[:\s]*\$?(\d+\.?\d*)',
+            r'fair value[:\s]*\$?(\d+\.?\d*)'
+        ]
+        for pattern in price_patterns:
+            price_match = re.search(pattern, llm_response, re.IGNORECASE)
+            if price_match:
+                analysis["price_target"] = float(price_match.group(1))
+                break
+        
+        # Extract key insights (look for bullet points or numbered lists)
+        insights_section = re.search(r'(key insights?|insights?)[:\s]*(.*?)(?=risk factors?|sentiment|$)', 
+                                   llm_response, re.IGNORECASE | re.DOTALL)
+        if insights_section:
+            insights_text = insights_section.group(2)
+            insights = re.findall(r'[•\-\*]\s*(.+?)(?=\n|$)', insights_text)
+            if not insights:
+                insights = re.findall(r'\d+\.\s*(.+?)(?=\n|$)', insights_text)
+            analysis["key_insights"] = [insight.strip() for insight in insights[:5]]
+        
+        # Extract risk factors
+        risks_section = re.search(r'(risk factors?|risks?)[:\s]*(.*?)(?=price target|sentiment|$)', 
+                                llm_response, re.IGNORECASE | re.DOTALL)
+        if risks_section:
+            risks_text = risks_section.group(2)
+            risks = re.findall(r'[•\-\*]\s*(.+?)(?=\n|$)', risks_text)
+            if not risks:
+                risks = re.findall(r'\d+\.\s*(.+?)(?=\n|$)', risks_text)
+            analysis["risk_factors"] = [risk.strip() for risk in risks[:4]]
+        
+        # Extract sentiment
+        if re.search(r'(positive|bullish|optimistic)', llm_response, re.IGNORECASE):
+            analysis["news_sentiment"] = "positive"
+        elif re.search(r'(negative|bearish|pessimistic)', llm_response, re.IGNORECASE):
+            analysis["news_sentiment"] = "negative"
+        
+        # Extract events impact
+        if re.search(r'events?.*(positive|favorable|bullish)', llm_response, re.IGNORECASE):
+            analysis["events_impact"] = "positive"
+        elif re.search(r'events?.*(negative|unfavorable|bearish)', llm_response, re.IGNORECASE):
+            analysis["events_impact"] = "negative"
+        
+        # Fallback for empty lists
+        if not analysis["key_insights"]:
+            analysis["key_insights"] = ["Analysis completed - see full report above"]
+        if not analysis["risk_factors"]:
+            analysis["risk_factors"] = ["Standard market risks apply"]
+            
+    except Exception as e:
+        print(f"Error parsing LLM analysis: {e}")
+    
+    return analysis
 
 
 if __name__ == "__main__":

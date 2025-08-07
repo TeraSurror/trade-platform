@@ -9,6 +9,7 @@ import { TradingChart } from "./trading-chart";
 import { TradeButtons } from "./trade-buttons";
 import { NewsPanel } from "./news-panel";
 import { EventsPanel } from "./events-panel";
+import { StockAnalysisPanel } from "./stock-analysis-panel";
 
 export function TradingDashboard() {
   const {
@@ -18,6 +19,7 @@ export function TradingDashboard() {
     setHistoricalData,
     setNews,
     setEvents,
+    setPortfolio,
     timeframe,
   } = useAppStore();
 
@@ -27,6 +29,17 @@ export function TradingDashboard() {
     queryFn: async () => {
       const response = await AuthService.apiRequest("/api/market/overview");
       if (!response.ok) throw new Error("Failed to fetch market data");
+      return response.json();
+    },
+    refetchInterval: 30000, // Refresh every 30 seconds
+  });
+
+  // Fetch portfolio data
+  const { data: portfolioData } = useQuery({
+    queryKey: ["portfolio"],
+    queryFn: async () => {
+      const response = await AuthService.apiRequest("/api/portfolio");
+      if (!response.ok) throw new Error("Failed to fetch portfolio data");
       return response.json();
     },
     refetchInterval: 30000, // Refresh every 30 seconds
@@ -74,6 +87,32 @@ export function TradingDashboard() {
       setWatchlist(watchlistItems);
     }
   }, [marketData, setWatchlist]);
+
+  useEffect(() => {
+    if (portfolioData?.holdings && portfolioData?.summary) {
+      const portfolio = {
+        totalValue: portfolioData.summary.total_value,
+        dayChange: 0, // This would need to be calculated based on previous day's value
+        dayChangePercent: 0,
+        totalGainLoss: portfolioData.summary.total_unrealized_gain_loss,
+        totalGainLossPercent: portfolioData.summary.total_unrealized_gain_loss_percent,
+        holdings: portfolioData.holdings.map((holding: any) => ({
+          id: holding.symbol,
+          symbol: holding.symbol,
+          name: getCompanyName(holding.symbol),
+          quantity: holding.quantity,
+          average_price: holding.average_price,
+          current_price: holding.current_price,
+          total_value: holding.total_value,
+          total_cost: holding.total_cost,
+          unrealized_gain_loss: holding.unrealized_gain_loss,
+          unrealized_gain_loss_percent: holding.unrealized_gain_loss_percent,
+          last_updated: holding.last_updated,
+        })),
+      };
+      setPortfolio(portfolio);
+    }
+  }, [portfolioData, setPortfolio]);
 
   useEffect(() => {
     if (historicalData?.data) {
@@ -174,8 +213,9 @@ export function TradingDashboard() {
           <TradingChart />
         </div>
 
-        {/* Right Panel - News & Events */}
+        {/* Right Panel - News, Events & Analysis */}
         <div className="col-span-3 space-y-4">
+          <StockAnalysisPanel />
           <NewsPanel />
           <EventsPanel />
         </div>

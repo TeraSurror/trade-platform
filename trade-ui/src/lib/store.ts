@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Stock, Portfolio, NewsItem, ChatMessage, WatchlistItem, HistoricalData, Event, AuthUser } from '@/types';
+import { Stock, Portfolio, NewsItem, ChatMessage, WatchlistItem, HistoricalData, Event, AuthUser, StockAnalysisResponse } from '@/types';
 
 interface AppState {
   // Auth
@@ -15,6 +15,10 @@ interface AppState {
   historicalData: HistoricalData[];
   events: Event[];
   timeframe: string;
+  
+  // Analysis
+  currentAnalysis: StockAnalysisResponse | null;
+  analysisHistory: Record<string, StockAnalysisResponse>;
   
   // Chat
   chatMessages: ChatMessage[];
@@ -35,6 +39,8 @@ interface AppState {
   setHistoricalData: (data: HistoricalData[]) => void;
   setEvents: (events: Event[]) => void;
   setTimeframe: (timeframe: string) => void;
+  setCurrentAnalysis: (analysis: StockAnalysisResponse | null) => void;
+  addAnalysisToHistory: (symbol: string, analysis: StockAnalysisResponse) => void;
   addChatMessage: (message: ChatMessage) => void;
   setLoading: (loading: boolean) => void;
   toggleSidebar: () => void;
@@ -52,6 +58,8 @@ export const useAppStore = create<AppState>((set) => ({
   historicalData: [],
   events: [],
   timeframe: '3M',
+  currentAnalysis: null,
+  analysisHistory: {},
   chatMessages: [],
   isLoading: false,
   isSidebarCollapsed: false,
@@ -68,6 +76,11 @@ export const useAppStore = create<AppState>((set) => ({
   setHistoricalData: (historicalData) => set({ historicalData }),
   setEvents: (events) => set({ events }),
   setTimeframe: (timeframe) => set({ timeframe }),
+  setCurrentAnalysis: (currentAnalysis) => set({ currentAnalysis }),
+  addAnalysisToHistory: (symbol, analysis) => 
+    set((state) => ({
+      analysisHistory: { ...state.analysisHistory, [symbol]: analysis }
+    })),
   addChatMessage: (message) => 
     set((state) => ({ 
       chatMessages: [...state.chatMessages, message] 

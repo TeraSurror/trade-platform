@@ -224,3 +224,25 @@ export interface RiskLimit {
   utilization_percent: number;
   status: "ok" | "warning" | "breach";
 }
+
+// Stock Analysis Types
+export interface StockAnalysisRequest {
+  symbol: string;
+  include_news?: boolean;
+  include_events?: boolean;
+  analysis_type?: "comprehensive" | "technical" | "fundamental";
+}
+
+export interface StockAnalysisResponse {
+  symbol: string;
+  analysis: string;
+  recommendation: "buy" | "sell" | "hold";
+  confidence_score: number; // 0-1
+  key_insights: string[];
+  risk_factors: string[];
+  price_target?: number;
+  news_sentiment: "positive" | "negative" | "neutral";
+  events_impact: "positive" | "negative" | "neutral";
+  timestamp: string;
+  error?: string;
+}

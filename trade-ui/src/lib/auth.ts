@@ -73,9 +73,9 @@ export class AuthService {
   static async apiRequest(url: string, options: RequestInit = {}): Promise<Response> {
     const token = this.getToken();
     
-    const headers = {
+    const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      ...options.headers,
+      ...(options.headers as Record<string, string>),
     };
 
     if (token) {

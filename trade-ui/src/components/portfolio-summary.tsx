@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer } from 'recharts';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 import { formatCurrency, formatPercent } from '@/lib/utils';
+import { useAppStore } from '@/lib/store';
 import { Portfolio } from '@/types';
 
 // Mock data
@@ -25,12 +26,12 @@ const mockChartData = [
 ];
 
 export function PortfolioSummary() {
-  const { data: portfolio = mockPortfolio } = useQuery({
-    queryKey: ['portfolio'],
-    queryFn: async () => mockPortfolio,
-  });
+  const { portfolio } = useAppStore();
+  
+  // Use portfolio from store, fallback to mock data if not available
+  const portfolioData = portfolio || mockPortfolio;
 
-  const isPositive = portfolio.dayChange >= 0;
+  const isPositive = portfolioData.dayChange >= 0;
 
   return (
     <div className="bg-card rounded-lg border border-border p-6">
@@ -39,12 +40,12 @@ export function PortfolioSummary() {
         <div className="flex items-center space-x-4">
           <div className="text-right">
             <p className="text-2xl font-bold text-foreground">
-              {formatCurrency(portfolio.totalValue)}
+              {formatCurrency(portfolioData.totalValue)}
             </p>
             <div className={`flex items-center ${isPositive ? 'text-success' : 'text-danger'}`}>
               {isPositive ? <TrendingUp className="w-4 h-4 mr-1" /> : <TrendingDown className="w-4 h-4 mr-1" />}
               <span className="text-sm font-medium">
-                {formatCurrency(Math.abs(portfolio.dayChange))} ({formatPercent(Math.abs(portfolio.dayChangePercent))})
+                {formatCurrency(Math.abs(portfolioData.dayChange))} ({formatPercent(Math.abs(portfolioData.dayChangePercent))})
               </span>
             </div>
           </div>
@@ -81,15 +82,15 @@ export function PortfolioSummary() {
         <div>
           <p className="text-sm text-muted-foreground">Total Gain/Loss</p>
           <p className={`text-lg font-semibold ${
-            portfolio.totalGainLoss >= 0 ? 'text-success' : 'text-danger'
+            portfolioData.totalGainLoss >= 0 ? 'text-success' : 'text-danger'
           }`}>
-            {formatCurrency(portfolio.totalGainLoss)} ({formatPercent(portfolio.totalGainLossPercent)})
+            {formatCurrency(portfolioData.totalGainLoss)} ({formatPercent(portfolioData.totalGainLossPercent)})
           </p>
         </div>
         <div>
           <p className="text-sm text-muted-foreground">Today's Change</p>
           <p className={`text-lg font-semibold ${isPositive ? 'text-success' : 'text-danger'}`}>
-            {formatCurrency(Math.abs(portfolio.dayChange))} ({formatPercent(Math.abs(portfolio.dayChangePercent))})
+            {formatCurrency(Math.abs(portfolioData.dayChange))} ({formatPercent(Math.abs(portfolioData.dayChangePercent))})
           </p>
         </div>
       </div>
