@@ -11,7 +11,7 @@ export function EventsPanel() {
   );
 
   return (
-    <div className="bg-card rounded-lg border h-40 flex flex-col">
+    <div className="bg-card rounded-lg border h-64 flex flex-col">
       {/* Header */}
       <div className="p-4 border-b border-border">
         <div className="flex items-center justify-between">

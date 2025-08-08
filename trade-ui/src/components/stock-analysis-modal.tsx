@@ -54,7 +54,7 @@ export function StockAnalysisModal({ symbol, isOpen, onClose }: StockAnalysisMod
           </div>
 
           {/* Analysis Type Selector */}
-          <div className="flex items-center space-x-2 mt-4">
+          {/* <div className="flex items-center space-x-2 mt-4">
             <span className="text-sm text-muted-foreground">Analysis Type:</span>
             {(['comprehensive', 'technical', 'fundamental'] as const).map((type) => (
               <button
@@ -76,7 +76,7 @@ export function StockAnalysisModal({ symbol, isOpen, onClose }: StockAnalysisMod
             >
               {isLoading ? '🔄' : '↻ Refresh'}
             </button>
-          </div>
+          </div> */}
         </div>
 
         {/* Content */}
@@ -144,7 +144,7 @@ function DetailedAnalysisContent({ analysis }: { analysis: StockAnalysisResponse
   return (
     <div className="p-6 space-y-6">
       {/* Executive Summary */}
-      <div className="bg-gradient-to-r from-primary/10 to-secondary/10 rounded-lg p-4">
+      {/* <div className="bg-gradient-to-r from-primary/10 to-secondary/10 rounded-lg p-4">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-foreground">Executive Summary</h3>
           <div className="flex items-center space-x-4">
@@ -172,7 +172,7 @@ function DetailedAnalysisContent({ analysis }: { analysis: StockAnalysisResponse
             <div className="text-xl font-bold text-foreground">${analysis.price_target.toFixed(2)}</div>
           </div>
         )}
-      </div>
+      </div> */}
 
       {/* Sentiment Analysis */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
