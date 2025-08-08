@@ -16,17 +16,112 @@ export function StressTesting() {
   const [loading, setLoading] = useState(true);
   const [runningTest, setRunningTest] = useState<string | null>(null);
 
+  // Mock scenarios data
+  const mockScenarios: StressTestScenario[] = [
+    {
+      id: '1',
+      name: 'Market Crash 2008',
+      description: 'Simulates conditions similar to the 2008 financial crisis with severe market downturn',
+      market_shock: -35,
+      volatility_multiplier: 2.5,
+      correlation_adjustment: 0.85
+    },
+    {
+      id: '2',
+      name: 'Tech Bubble Burst',
+      description: 'Technology sector collapse scenario with high correlation among tech stocks',
+      market_shock: -25,
+      volatility_multiplier: 1.8,
+      correlation_adjustment: 0.75
+    },
+    {
+      id: '3',
+      name: 'Interest Rate Shock',
+      description: 'Sudden 300 basis point increase in interest rates affecting all asset classes',
+      market_shock: -15,
+      volatility_multiplier: 1.5,
+      correlation_adjustment: 0.65
+    },
+    {
+      id: '4',
+      name: 'Geopolitical Crisis',
+      description: 'Major geopolitical event causing flight to safety and market uncertainty',
+      market_shock: -20,
+      volatility_multiplier: 2.0,
+      correlation_adjustment: 0.70
+    },
+    {
+      id: '5',
+      name: 'Inflation Spike',
+      description: 'Unexpected inflation surge leading to monetary policy tightening',
+      market_shock: -12,
+      volatility_multiplier: 1.4,
+      correlation_adjustment: 0.60
+    },
+    {
+      id: '6',
+      name: 'Black Swan Event',
+      description: 'Extreme tail risk scenario with unprecedented market conditions',
+      market_shock: -45,
+      volatility_multiplier: 3.0,
+      correlation_adjustment: 0.90
+    }
+  ];
+
+  // Mock results data
+  const mockResults: StressTestResult[] = [
+    {
+      scenario_id: '1',
+      scenario_name: 'Market Crash 2008',
+      portfolio_value_before: 850000,
+      portfolio_value_after: 552500,
+      pnl_impact: -297500,
+      pnl_impact_percent: -35.0,
+      var_impact: 180000,
+      holdings_impact: [
+        { symbol: 'AAPL', value_before: 150000, value_after: 97500, impact: -52500, impact_percent: -35.0 },
+        { symbol: 'MSFT', value_before: 120000, value_after: 78000, impact: -42000, impact_percent: -35.0 },
+        { symbol: 'GOOGL', value_before: 100000, value_after: 65000, impact: -35000, impact_percent: -35.0 },
+        { symbol: 'TSLA', value_before: 80000, value_after: 52000, impact: -28000, impact_percent: -35.0 }
+      ],
+      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+    },
+    {
+      scenario_id: '2',
+      scenario_name: 'Tech Bubble Burst',
+      portfolio_value_before: 850000,
+      portfolio_value_after: 637500,
+      pnl_impact: -212500,
+      pnl_impact_percent: -25.0,
+      var_impact: 125000,
+      holdings_impact: [
+        { symbol: 'AAPL', value_before: 150000, value_after: 112500, impact: -37500, impact_percent: -25.0 },
+        { symbol: 'MSFT', value_before: 120000, value_after: 90000, impact: -30000, impact_percent: -25.0 },
+        { symbol: 'GOOGL', value_before: 100000, value_after: 75000, impact: -25000, impact_percent: -25.0 },
+        { symbol: 'TSLA', value_before: 80000, value_after: 60000, impact: -20000, impact_percent: -25.0 }
+      ],
+      timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString()
+    }
+  ];
+
   useEffect(() => {
     fetchScenarios();
   }, []);
 
   const fetchScenarios = async () => {
     try {
-      const data = await RiskApiService.getStressTestScenarios();
-      setScenarios(data.scenarios);
+      // Use mock data instead of API call
+      setTimeout(() => {
+        setScenarios(mockScenarios);
+        setResults(mockResults);
+        setLoading(false);
+      }, 1000);
+
+      // Original API call (commented out for mock data)
+      // const data = await RiskApiService.getStressTestScenarios();
+      // setScenarios(data.scenarios);
     } catch (error) {
       console.error('Failed to fetch scenarios:', error);
-    } finally {
       setLoading(false);
     }
   };
@@ -34,10 +129,42 @@ export function StressTesting() {
   const runStressTest = async (scenarioId: string) => {
     try {
       setRunningTest(scenarioId);
-      const data = await RiskApiService.runStressTest(scenarioId);
+      
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      // Find the scenario being run
+      const scenario = scenarios.find(s => s.id === scenarioId);
+      if (!scenario) return;
+
+      // Generate mock result based on scenario
+      const portfolioValue = 850000;
+      const impactPercent = scenario.market_shock;
+      const newPortfolioValue = portfolioValue * (1 + impactPercent / 100);
+      
+      const mockResult: StressTestResult = {
+        scenario_id: scenarioId,
+        scenario_name: scenario.name,
+        portfolio_value_before: portfolioValue,
+        portfolio_value_after: newPortfolioValue,
+        pnl_impact: newPortfolioValue - portfolioValue,
+        pnl_impact_percent: impactPercent,
+        var_impact: Math.abs(impactPercent) * 5000, // Mock VaR calculation
+        holdings_impact: [
+          { symbol: 'AAPL', value_before: 150000, value_after: 150000 * (1 + impactPercent / 100), impact: 150000 * (impactPercent / 100), impact_percent: impactPercent },
+          { symbol: 'MSFT', value_before: 120000, value_after: 120000 * (1 + impactPercent / 100), impact: 120000 * (impactPercent / 100), impact_percent: impactPercent },
+          { symbol: 'GOOGL', value_before: 100000, value_after: 100000 * (1 + impactPercent / 100), impact: 100000 * (impactPercent / 100), impact_percent: impactPercent },
+          { symbol: 'TSLA', value_before: 80000, value_after: 80000 * (1 + impactPercent / 100), impact: 80000 * (impactPercent / 100), impact_percent: impactPercent }
+        ],
+        timestamp: new Date().toISOString()
+      };
       
       // Add result to the beginning of the results array
-      setResults(prev => [data.result, ...prev.slice(0, 9)]); // Keep last 10 results
+      setResults(prev => [mockResult, ...prev.slice(0, 9)]); // Keep last 10 results
+
+      // Original API call (commented out for mock data)
+      // const data = await RiskApiService.runStressTest(scenarioId);
+      // setResults(prev => [data.result, ...prev.slice(0, 9)]);
     } catch (error) {
       console.error('Failed to run stress test:', error);
     } finally {
