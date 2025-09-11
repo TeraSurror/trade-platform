@@ -1,0 +1,7 @@
+**/__pycache__
+**/.env
+**/.git
+**/.gitignore
+**/.vscode
+**/venv
+trade_platform.db
