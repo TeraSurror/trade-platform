@@ -1,0 +1,21 @@
+# flyctl launch added from .gitignore
+**/*/node_modules/*
+**/.DS_Store
+**/.idea
+**/.vscode
+
+# flyctl launch added from trade-backend/.gitignore
+trade-backend/**/env
+trade-backend/**/.env
+trade-backend/**/venv
+trade-backend/**/__pycache__
+trade-backend/**/*.pyc
+trade-backend/**/*.pyo
+trade-backend/**/*.pyd
+trade-backend/**/*.egg
+trade-backend/**/*.egg-info
+
+# flyctl launch added from trade-ui/.gitignore
+trade-ui/**/node_modules
+trade-ui/**/.next
+fly.toml
